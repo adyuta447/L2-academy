@@ -1,0 +1,32 @@
+L2 Academy: landing design and front-end code
+Copyright (c) 2026 adyuta447. All rights reserved.
+
+Author: adyuta447 (https://github.com/adyuta447)
+
+Covered by this notice: the visual design, pixel-art sprites, page layouts,
+motion design and front-end source code of the L2 public pages:
+
+  frontend/src/components/atoms/ (including atoms/pixel-art/)
+  frontend/src/components/molecules/
+  frontend/src/components/organisms/
+  frontend/src/lib/landing/
+  frontend/src/hooks/: use-signed-in, use-landing-motion,
+    use-mobile-menu, use-accordion, use-pattern-puzzle, use-mock-test
+  frontend/src/layouts/landing-layout.tsx, layouts/auth/auth-l2-layout.tsx
+  frontend/src/types/landing.ts
+  frontend/src/styles/landing.css
+  frontend/src/components/pages/welcome.tsx, about.tsx, blog.tsx
+  public/images/landing/og.png
+
+This work is made available to the L2 Academy project team only so
+that the L2 website can be built, run and deployed. No other use is permitted
+without the author's written permission. In particular, you may not copy,
+reuse or adapt this design or code in another project or product, and you may
+not present it as your own work. Credit for the design belongs to the author.
+
+Not covered (third-party material under its own license):
+  - Fonts in public/fonts/landing/: Plus Jakarta Sans, Inter and Silkscreen,
+    each under the SIL Open Font License 1.1.
+  - Photos in public/images/landing/ (except og.png): Unsplash License,
+    credited in public/images/landing/credits.json and in the site footer.
+  - npm packages such as GSAP and Lenis: their own licenses.

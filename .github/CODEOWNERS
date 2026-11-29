@@ -1,0 +1,24 @@
+# The L2 public pages (design and front-end) are owned by @adyuta447.
+# With branch protection's "Require review from Code Owners" enabled, changes here need their approval.
+/frontend/src/components/LICENSE @adyuta447
+/frontend/src/components/atoms/ @adyuta447
+/frontend/src/components/molecules/ @adyuta447
+/frontend/src/components/organisms/ @adyuta447
+/frontend/src/lib/landing/ @adyuta447
+/frontend/src/hooks/use-signed-in.ts @adyuta447
+/frontend/src/hooks/use-landing-motion.ts @adyuta447
+/frontend/src/hooks/use-mobile-menu.ts @adyuta447
+/frontend/src/hooks/use-accordion.ts @adyuta447
+/frontend/src/hooks/use-pattern-puzzle.ts @adyuta447
+/frontend/src/hooks/use-mock-test.ts @adyuta447
+/frontend/src/layouts/landing-layout.tsx @adyuta447
+/frontend/src/layouts/auth/auth-l2-layout.tsx @adyuta447
+/frontend/src/types/landing.ts @adyuta447
+/frontend/src/styles/landing.css @adyuta447
+/frontend/src/components/pages/welcome.tsx @adyuta447
+/frontend/src/components/pages/about.tsx @adyuta447
+/frontend/src/components/pages/blog.tsx @adyuta447
+/frontend/src/app/(landing)/ @adyuta447
+/frontend/public/images/landing/ @adyuta447
+/frontend/public/fonts/landing/ @adyuta447
+/.github/CODEOWNERS @adyuta447

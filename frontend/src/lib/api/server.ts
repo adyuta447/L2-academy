@@ -1,0 +1,39 @@
+import 'server-only';
+import { cookies } from 'next/headers';
+import { notFound, redirect } from 'next/navigation';
+
+const apiUrl = process.env.API_URL ?? 'http://localhost:8080';
+
+export async function apiGet<T>(path: string): Promise<T> {
+    const cookieHeader = (await cookies()).toString();
+    let response: Response;
+
+    try {
+        response = await fetch(apiUrl + path, {
+            headers: { Accept: 'application/json', Cookie: cookieHeader },
+            cache: 'no-store',
+        });
+    } catch {
+        throw new Error(`The API at ${apiUrl} is unreachable.`);
+    }
+
+    const body = (await response.json().catch(() => null)) as (T & { redirect?: string }) | null;
+
+    if (body?.redirect) {
+        redirect(body.redirect);
+    }
+
+    if (response.status === 401) {
+        redirect('/login');
+    }
+
+    if (response.status === 404) {
+        notFound();
+    }
+
+    if (!response.ok || body === null) {
+        throw new Error(`GET ${path} failed with ${response.status}.`);
+    }
+
+    return body;
+}

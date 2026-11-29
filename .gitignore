@@ -1,0 +1,14 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Private design docs and local Claude settings
+/.private/
+/.claude/settings.local.json
+
+# Frontend (frontend/.gitignore covers the rest)
+node_modules/
+
+# Backend
+/backend/bin/

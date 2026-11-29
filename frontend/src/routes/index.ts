@@ -1,0 +1,24 @@
+export const home = () => '/';
+export const about = () => '/about';
+export const blog = () => '/blog';
+export const login = () => '/login';
+export const register = () => '/register';
+export const forgotPassword = () => '/forgot-password';
+export const verifyEmail = () => '/verify-email';
+export const confirmPassword = () => '/confirm-password';
+export const dashboard = () => '/dashboard';
+export const profileEdit = () => '/profile';
+export const editSecurity = () => '/settings/security';
+export const editAppearance = () => '/settings/appearance';
+export const tryoutIndex = () => '/tryout';
+export const tryoutHistory = () => '/tryout/history';
+export const tryoutShow = (code: string) => `/tryout/${code}`;
+export const tryoutExam = (token: string) => `/tryout/exam/${token}`;
+export const tryoutResult = (token: string) => `/tryout/result/${token}`;
+export const tryoutEvaluation = (token: string) => `/tryout/evaluation/${token}`;
+export const adminTryoutsIndex = () => '/admin/tryouts';
+export const adminTryoutsCreate = () => '/admin/tryouts/create';
+export const adminTryoutsEdit = (tryoutId: number | string) => `/admin/tryouts/${tryoutId}/edit`;
+export const adminSubtestsIndex = (tryoutId: number | string) => `/admin/tryouts/${tryoutId}/subtests`;
+export const adminQuestionsIndex = (tryoutId: number | string, subtestId: number | string) =>
+    `/admin/tryouts/${tryoutId}/subtests/${subtestId}/questions`;
