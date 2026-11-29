@@ -26,7 +26,9 @@ export function useVisit() {
                         toast.success(result.data.message);
                     }
                     options.onSuccess?.(result);
-                    if (result.data.redirect) {
+                    if (result.data.redirect && url.startsWith('/api/auth/')) {
+                        window.location.assign(result.data.redirect);
+                    } else if (result.data.redirect) {
                         router.push(result.data.redirect);
                     } else {
                         router.refresh();

@@ -6,13 +6,13 @@ import { api } from '@/lib/api/endpoints';
 import { apiGet } from '@/lib/api/server';
 import { dashboard } from '@/routes';
 
-export const metadata: Metadata = { title: 'Beranda' };
+export const metadata: Metadata = { title: 'Dashboard' };
 
 export default async function Page() {
     const props = await apiGet<ComponentProps<typeof Dashboard>>(api.dashboard);
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Beranda', href: dashboard() }]}>
+        <AppLayout breadcrumbs={[{ title: 'Dashboard', href: dashboard() }]}>
             <Dashboard {...props} />
         </AppLayout>
     );

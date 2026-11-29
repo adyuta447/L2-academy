@@ -4,20 +4,23 @@ interface PixelStopProps {
     color?: string;
 }
 
-export function PixelStop({ text, color = 'var(--l2-accent)' }: PixelStopProps) {
+export function PixelStop({
+    text,
+    color = "var(--l2-accent)",
+}: PixelStopProps) {
     const sentences = text.split(/(?<=\.)\s+/);
 
     return (
         <>
             {sentences.map((sentence, i) => {
-                const separator = i < sentences.length - 1 ? ' ' : '';
+                const separator = i < sentences.length - 1 ? " " : "";
 
-                if (!sentence.endsWith('.')) {
+                if (!sentence.endsWith(".")) {
                     return sentence + separator;
                 }
 
                 const body = sentence.slice(0, -1);
-                const lastSpace = body.lastIndexOf(' ');
+                const lastSpace = body.lastIndexOf(" ");
 
                 return (
                     <span key={i}>
@@ -25,7 +28,11 @@ export function PixelStop({ text, color = 'var(--l2-accent)' }: PixelStopProps) 
                         <span className="whitespace-nowrap">
                             {body.slice(lastSpace + 1)}
                             <span className="sr-only">.</span>
-                            <span className="l2-stop" style={{ background: color }} aria-hidden="true" />
+                            <span
+                                className="l2-stop"
+                                style={{ background: color }}
+                                aria-hidden="true"
+                            />
                         </span>
                         {separator}
                     </span>

@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
-import { editAppearance, editSecurity, profileEdit } from '@/routes';
+import { editSecurity, profileEdit } from '@/routes';
 
 const sidebarNavItems: NavItem[] = [
     {
@@ -19,11 +19,6 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Security',
         href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
         icon: null,
     },
 ];

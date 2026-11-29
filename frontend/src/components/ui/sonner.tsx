@@ -1,14 +1,11 @@
 'use client';
 
-import { useAppearance } from '@/hooks/use-appearance';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 function Toaster({ ...props }: ToasterProps) {
-    const { appearance } = useAppearance();
-
     return (
         <Sonner
-            theme={appearance}
+            theme="light"
             className="toaster group"
             position="bottom-right"
             style={

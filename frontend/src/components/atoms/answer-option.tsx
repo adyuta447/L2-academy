@@ -1,17 +1,23 @@
-'use client';
+"use client";
 
 /** © 2026 adyuta447. All rights reserved. Part of the L2 landing design: see src/components/LICENSE. */
-import { answerLetter } from '@/lib/landing/answer-letter';
+import { answerLetter } from "@/lib/landing/answer-letter";
 
 interface AnswerOptionProps {
     index: number;
     label: string;
     picked: boolean;
-    state: 'idle' | 'right' | 'wrong';
+    state: "idle" | "right" | "wrong";
     onPick: () => void;
 }
 
-export function AnswerOption({ index, label, picked, state, onPick }: AnswerOptionProps) {
+export function AnswerOption({
+    index,
+    label,
+    picked,
+    state,
+    onPick,
+}: AnswerOptionProps) {
     return (
         <button
             type="button"

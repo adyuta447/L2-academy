@@ -1,10 +1,24 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
+import { demoGet, demoRole, isDemo } from '@/lib/demo';
 
 const apiUrl = process.env.API_URL ?? 'http://localhost:8080';
 
 export async function apiGet<T>(path: string): Promise<T> {
+    if (isDemo) {
+        const role = await demoRole();
+        if (!role) {
+            redirect('/login');
+        }
+        const data = demoGet(path, role);
+        if (data === undefined) {
+            notFound();
+        }
+
+        return data as T;
+    }
+
     const cookieHeader = (await cookies()).toString();
     let response: Response;
 

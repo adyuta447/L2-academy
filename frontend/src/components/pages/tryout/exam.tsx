@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useVisit } from '@/hooks/use-visit';
 import { apiRequest } from '@/lib/api/request';
 import { useUser } from '@/hooks/use-user';
@@ -509,9 +510,12 @@ export default function TryoutExam({
                         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs">
                             <div className="flex items-center gap-3.5">
                                 {user.avatar ? (
-                                    <img
+                                    <Image
                                         src={user.avatar}
                                         alt={user.name}
+                                        width={48}
+                                        height={48}
+                                        unoptimized
                                         className="size-12 shrink-0 rounded-2xl border border-slate-200 object-cover"
                                     />
                                 ) : (

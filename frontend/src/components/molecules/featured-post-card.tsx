@@ -1,4 +1,5 @@
 /** © 2026 adyuta447. All rights reserved. Part of the L2 landing design: see src/components/LICENSE. */
+import Image from 'next/image';
 import { PixelTag } from '@/components/atoms/pixel-tag';
 import { cn } from '@/lib/utils';
 
@@ -11,7 +12,7 @@ export function FeaturedPostCard({ post, className }: FeaturedPostCardProps) {
     return (
         <article className={cn('notch-2 px-outline flex flex-col bg-white', className)}>
             <div data-reveal="pixel" className="l2-photo aspect-[16/10]">
-                <img src={post.image} alt={post.alt} loading="lazy" width={1200} height={800} />
+                <Image src={post.image} alt={post.alt} fill sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
             <div className="p-6 sm:p-8">
                 <div className="flex flex-wrap gap-2">

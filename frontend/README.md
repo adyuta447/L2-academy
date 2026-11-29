@@ -38,12 +38,13 @@ cd frontend && npm run dev           # web on :3000
 
 ## Environment
 
-Both variables are optional. Put them in `.env.local` when the defaults do not fit.
+All variables are optional. Put them in `.env.local` when the defaults do not fit.
 
 | Variable | Default | Used for |
 | --- | --- | --- |
 | `API_URL` | `http://localhost:8080` | Where the Go API listens. Used by the `/api` proxy and by server side data loading |
 | `APP_URL` | `http://localhost:3000` | Public URL of the site, used for canonical links and Open Graph images |
+| `DEMO_MODE` | off | Set to `true` to run without the Go API. Any email and password logs in, an email starting with `admin` logs in as admin, and the dashboard shows sample data. Restart the dev server after changing it |
 
 ## Project structure
 
@@ -70,7 +71,7 @@ src/
 public/           Fonts, images, favicons
 ```
 
-The landing UI follows atomic design. Put new landing work in the right level: a single element goes in `atoms`, a group of atoms in `molecules`, a whole section in `organisms`.
+The landing and dashboard UI follow atomic design. Put new landing work in the right level: a single element goes in `atoms`, a group of atoms in `molecules`, a whole section in `organisms`.
 
 ## How pages work
 

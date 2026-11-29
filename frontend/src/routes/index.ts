@@ -9,7 +9,6 @@ export const confirmPassword = () => '/confirm-password';
 export const dashboard = () => '/dashboard';
 export const profileEdit = () => '/profile';
 export const editSecurity = () => '/settings/security';
-export const editAppearance = () => '/settings/appearance';
 export const tryoutIndex = () => '/tryout';
 export const tryoutHistory = () => '/tryout/history';
 export const tryoutShow = (code: string) => `/tryout/${code}`;
@@ -22,3 +21,15 @@ export const adminTryoutsEdit = (tryoutId: number | string) => `/admin/tryouts/$
 export const adminSubtestsIndex = (tryoutId: number | string) => `/admin/tryouts/${tryoutId}/subtests`;
 export const adminQuestionsIndex = (tryoutId: number | string, subtestId: number | string) =>
     `/admin/tryouts/${tryoutId}/subtests/${subtestId}/questions`;
+export const preTest = () => '/pre-test';
+export const learn = () => '/learn';
+export const learnMaterial = (materialId: number | string) => `/learn/${materialId}`;
+export const practice = () => '/practice';
+export const practiceShow = (practiceId: number | string) => `/practice/${practiceId}`;
+export const mockTest = () => '/mock-test';
+export const mockTestShow = (mockTestId: number | string) => `/mock-test/${mockTestId}`;
+export const blogPost = (slug: string) => `/blog/${slug}`;
+export const programs = () => '/#programs';
+export const adminMaterialsCreate = () => '/admin/materials/create';
+export const adminPracticeCreate = () => '/admin/practice/create';
+export const adminMockTestsCreate = () => '/admin/mock-tests/create';

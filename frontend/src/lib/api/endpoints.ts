@@ -16,7 +16,6 @@ export const api = {
         update: '/api/profile',
         destroy: '/api/profile',
         avatar: '/api/profile/avatar',
-        programStudis: '/api/profile/program-studis',
     },
     settings: {
         security: '/api/settings/security',

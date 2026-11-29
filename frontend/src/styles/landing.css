@@ -184,6 +184,17 @@
         inset 0 0 0 2px #fff,
         0 var(--px) 0 0 var(--ink);
 }
+.l2-btn--danger {
+    color: var(--ink);
+    background: #fff;
+    box-shadow:
+        inset 0 0 0 2px var(--red),
+        0 var(--px) 0 0 var(--red);
+}
+.l2-btn:disabled {
+    opacity: 0.6;
+    pointer-events: none;
+}
 .l2-btn--sm {
     min-height: 2.5rem;
     padding: 0 1rem;
@@ -745,6 +756,52 @@ html.lenis body {
     }
     .l2-social:active {
         translate: 0 var(--px);
+        box-shadow: none;
+    }
+
+    .l2-tile {
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--alice);
+    }
+
+    .l2-sidenav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 2.75rem;
+        padding: 0.375rem 0.5rem;
+        font-family: var(--font-display);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--ink);
+        transition:
+            translate var(--step),
+            box-shadow var(--step),
+            background-color 0.2s steps(2, jump-end),
+            color 0.2s steps(2, jump-end);
+    }
+    .l2-sidenav-item[aria-current='page'] {
+        color: #fff;
+        background: var(--royal);
+        box-shadow: 0 var(--px) 0 0 var(--ink);
+    }
+    .l2-sidenav-item[aria-current='page'] .l2-tile {
+        background: #fff;
+    }
+    @media (hover: hover) {
+        .l2-sidenav-item:not([aria-current='page']):hover {
+            background: var(--alice);
+            translate: 0 calc(var(--px) * -0.5);
+            box-shadow: 0 calc(var(--px) * 0.5) 0 0 var(--ink);
+        }
+        .l2-sidenav-item:not([aria-current='page']):hover .l2-tile {
+            background: #fff;
+        }
+    }
+    .l2-sidenav-item:active {
+        translate: 0 calc(var(--px) * 0.5);
         box-shadow: none;
     }
 

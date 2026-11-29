@@ -1,5 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { demoRole, demoUser, isDemo } from '@/lib/demo';
 import type { User } from '@/types';
 
 const apiUrl = process.env.API_URL ?? 'http://localhost:8080';
@@ -12,6 +13,12 @@ export interface AuthState {
 const guest: AuthState = { user: null, passwordRules: 'minlength: 8;' };
 
 export async function getAuth(): Promise<AuthState> {
+    if (isDemo) {
+        const role = await demoRole();
+
+        return { ...guest, user: role ? demoUser(role) : null };
+    }
+
     try {
         const response = await fetch(`${apiUrl}/api/auth/me`, {
             headers: { Accept: 'application/json', Cookie: (await cookies()).toString() },
