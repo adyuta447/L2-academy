@@ -11,6 +11,11 @@ export const api = {
         verificationNotification: '/api/auth/email/verification-notification',
     },
     dashboard: '/api/dashboard',
+    learn: {
+        index: (level?: string) => (level ? `/api/learn?level=${encodeURIComponent(level)}` : '/api/learn'),
+        show: (lessonId: number | string) => `/api/learn/${lessonId}`,
+        quiz: (lessonId: number | string) => `/api/learn/${lessonId}/quiz`,
+    },
     profile: {
         show: '/api/profile',
         update: '/api/profile',

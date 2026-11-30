@@ -32,7 +32,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" className="border-r-2 border-l2-indigo/10">
-            <div className="l2 flex h-full flex-col">
+            <div className="l2 l2-sidebar flex h-full flex-col bg-l2-alice">
                 <SidebarHeader className="h-[72px] shrink-0 justify-center border-b-2 border-[var(--line)] px-5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
                     <Link prefetch href={dashboard()} className="l2-logo w-fit" aria-label="L2 Academy dashboard">
                         <span className="group-data-[collapsible=icon]:hidden [&_img]:h-10">

@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import type { User } from '@/types';
 import type { DashboardData } from '@/types/dashboard';
+import { demoLearn, demoLesson } from '@/lib/demo-learn';
 
 export const isDemo = process.env.DEMO_MODE === 'true';
 
@@ -31,21 +32,31 @@ const posts: DashboardData['featured_posts'] = [
 ];
 
 function demoDashboard(role: DemoRole): DashboardData {
+    const learnLevels = demoLearn(null).levels;
     const inThreeMonths = new Date();
     inThreeMonths.setMonth(inThreeMonths.getMonth() + 3);
 
     return {
         level: 'B1',
-        progress: { materials_done: 21, materials_total: 48, practices_done: 9, practices_total: 30, mock_tests_done: 2 },
+        progress: { materials_done: learnLevels.reduce((sum, item) => sum + item.done, 0), materials_total: learnLevels.reduce((sum, item) => sum + item.total, 0), practices_done: 9, practices_total: 30, mock_tests_done: 2 },
         streak: { current: 12, longest: 30, activity: Array.from({ length: 140 }, (_, day) => (day % 9 === 0 ? 0 : (day * 7) % 4)) },
         access: { kind: 'subscription', plan: 'Pro D', ends_at: inThreeMonths.toISOString() },
-        last_activity: { kind: 'material', id: 7, title: 'Main idea in short talks', skill: 'listening', level: 'B1' },
+        last_activity: { kind: 'material', id: 304, title: 'Main idea in short conversations', skill: 'listening', level: 'B1' },
         featured_posts: posts,
         admin: role === 'admin' ? { materials: 48, practice_sets: 30, mock_tests: 6, active_learners: 214 } : null,
     };
 }
 
-export function demoGet(path: string, role: DemoRole): unknown {
+export function demoGet(fullPath: string, role: DemoRole): unknown {
+    const { pathname: path, searchParams } = new URL(fullPath, 'http://demo');
+
+    if (path === '/api/learn') {
+        return demoLearn(searchParams.get('level'));
+    }
+    const lesson = /^\/api\/learn\/(\d+)$/.exec(path);
+    if (lesson) {
+        return demoLesson(Number(lesson[1]));
+    }
     if (path === '/api/dashboard') {
         return demoDashboard(role);
     }

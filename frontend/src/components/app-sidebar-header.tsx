@@ -11,7 +11,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
     const { toggleSidebar } = useSidebar();
 
     return (
-        <header className="l2 flex h-[72px] shrink-0 items-center gap-4 border-b-2 border-[var(--line)] px-4 md:px-6">
+        <header className="l2 flex h-[72px] bg-l2-alice shrink-0 items-center gap-4 border-b-2 border-[var(--line)] px-4 md:px-6">
             <button type="button" onClick={toggleSidebar} aria-label="Toggle sidebar" className="l2-btn l2-btn--ghost l2-btn--sm notch size-10 px-0!">
                 <PanelLeft className="size-4" aria-hidden="true" />
             </button>

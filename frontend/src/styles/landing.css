@@ -283,6 +283,23 @@
     translate: 0 calc(var(--px) * -1);
     box-shadow: 0 calc(var(--px) * 2) 0 0 var(--ink);
 }
+.l2-lift.px-outline {
+    box-shadow:
+        inset 0 0 0 2px var(--ink),
+        0 var(--px) 0 0 var(--ink);
+}
+@media (hover: hover) {
+    .l2-lift.px-outline:hover {
+        box-shadow:
+            inset 0 0 0 2px var(--ink),
+            0 calc(var(--px) * 2) 0 0 var(--ink);
+    }
+}
+.l2-lift.px-outline:focus-within {
+    box-shadow:
+        inset 0 0 0 2px var(--ink),
+        0 calc(var(--px) * 2) 0 0 var(--ink);
+}
 
 .l2-photo {
     position: relative;
@@ -798,6 +815,17 @@ html.lenis body {
         }
         .l2-sidenav-item:not([aria-current='page']):hover .l2-tile {
             background: #fff;
+        }
+    }
+    .l2-sidebar .l2-sidenav-item .l2-tile {
+        background: #fff;
+    }
+    @media (hover: hover) {
+        .l2-sidebar .l2-sidenav-item:not([aria-current='page']):hover {
+            background: #fff;
+        }
+        .l2-sidebar .l2-sidenav-item:not([aria-current='page']):hover .l2-tile {
+            background: var(--alice);
         }
     }
     .l2-sidenav-item:active {

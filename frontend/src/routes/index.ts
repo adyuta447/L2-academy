@@ -22,7 +22,7 @@ export const adminSubtestsIndex = (tryoutId: number | string) => `/admin/tryouts
 export const adminQuestionsIndex = (tryoutId: number | string, subtestId: number | string) =>
     `/admin/tryouts/${tryoutId}/subtests/${subtestId}/questions`;
 export const preTest = () => '/pre-test';
-export const learn = () => '/learn';
+export const learn = (level?: string) => (level ? `/learn?level=${level}` : '/learn');
 export const learnMaterial = (materialId: number | string) => `/learn/${materialId}`;
 export const practice = () => '/practice';
 export const practiceShow = (practiceId: number | string) => `/practice/${practiceId}`;

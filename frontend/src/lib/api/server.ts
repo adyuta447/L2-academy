@@ -15,6 +15,9 @@ export async function apiGet<T>(path: string): Promise<T> {
         if (data === undefined) {
             notFound();
         }
+        if (typeof data === 'object' && data !== null && 'redirect' in data && typeof data.redirect === 'string') {
+            redirect(data.redirect);
+        }
 
         return data as T;
     }

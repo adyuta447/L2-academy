@@ -1,17 +1,18 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { demoCookie, demoGet, demoRole, demoUser, isDemo } from '@/lib/demo';
+import { demoQuiz } from '@/lib/demo-learn';
 
 type Context = { params: Promise<{ path: string[] }> };
 
 const notAvailable = () => NextResponse.json({ message: 'This is not available in demo mode yet.' }, { status: 404 });
 
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
     if (!isDemo) {
         return notAvailable();
     }
 
-    const path = `/api/${(await params).path.join('/')}`;
+    const path = `/api/${(await params).path.join('/')}${new URL(request.url).search}`;
     const role = await demoRole();
 
     if (path === '/api/auth/me') {
@@ -45,6 +46,14 @@ export async function POST(request: Request, { params }: Context) {
         (await cookies()).delete(demoCookie);
 
         return NextResponse.json({ redirect: '/' });
+    }
+
+    const quiz = /^learn\/(\d+)\/quiz$/.exec(action);
+    if (quiz && (await demoRole())) {
+        const body = (await request.json().catch(() => ({}))) as { answers?: Record<string, number> };
+        const result = demoQuiz(Number(quiz[1]), body.answers ?? {});
+
+        return result ? NextResponse.json(result) : notAvailable();
     }
 
     return write();
