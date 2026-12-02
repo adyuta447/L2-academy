@@ -49,5 +49,5 @@ export interface Lesson {
 export interface QuizResult {
     score: number;
     total: number;
-    answers: { question_id: number; correct: number }[];
+    answers: { question_id: number; correct: number; explanation?: string }[];
 }

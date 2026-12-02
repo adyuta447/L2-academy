@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { Pixel } from '@/components/atoms/pixel';
 import { lock } from '@/components/atoms/pixel-art';
-import { learn } from '@/routes';
 import { cn } from '@/lib/utils';
 import type { CefrLevel } from '@/types/dashboard';
 import type { LevelSummary } from '@/types/learn';
@@ -10,9 +9,10 @@ import type { LevelSummary } from '@/types/learn';
 interface LevelTabsProps {
     levels: LevelSummary[];
     current: CefrLevel;
+    href: (level: CefrLevel) => string;
 }
 
-export function LevelTabs({ levels, current }: LevelTabsProps) {
+export function LevelTabs({ levels, current, href }: LevelTabsProps) {
     return (
         <nav aria-label="Levels">
             <ul className="grid grid-cols-5 gap-2">
@@ -22,7 +22,7 @@ export function LevelTabs({ levels, current }: LevelTabsProps) {
                     return (
                         <li key={item.level}>
                             <Link
-                                href={learn(item.level)}
+                                href={href(item.level)}
                                 scroll={false}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(

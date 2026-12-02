@@ -8,6 +8,7 @@ function Toaster({ ...props }: ToasterProps) {
             theme="light"
             className="toaster group"
             position="bottom-right"
+            mobileOffset={{ bottom: 88 }}
             style={
                 {
                     '--normal-bg': 'var(--popover)',

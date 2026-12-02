@@ -2,6 +2,8 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { demoCookie, demoGet, demoRole, demoUser, isDemo } from '@/lib/demo';
 import { demoQuiz } from '@/lib/demo-learn';
+import { demoMockSubmit } from '@/lib/demo-mock-test';
+import { demoPracticeCheck } from '@/lib/demo-practice';
 
 type Context = { params: Promise<{ path: string[] }> };
 
@@ -52,6 +54,26 @@ export async function POST(request: Request, { params }: Context) {
     if (quiz && (await demoRole())) {
         const body = (await request.json().catch(() => ({}))) as { answers?: Record<string, number> };
         const result = demoQuiz(Number(quiz[1]), body.answers ?? {});
+
+        return result ? NextResponse.json(result) : notAvailable();
+    }
+
+    const check = /^practice\/(\d+)\/check$/.exec(action);
+    if (check && (await demoRole())) {
+        const body = (await request.json().catch(() => ({}))) as { answers?: Record<string, number> };
+        const result = demoPracticeCheck(Number(check[1]), body.answers ?? {});
+
+        return result ? NextResponse.json(result) : notAvailable();
+    }
+
+    if (action === 'notifications/read' && (await demoRole())) {
+        return NextResponse.json({});
+    }
+
+    const submit = /^mock-tests\/(\d+)\/submit$/.exec(action);
+    if (submit && (await demoRole())) {
+        const body = (await request.json().catch(() => ({}))) as { answers?: Record<string, number> };
+        const result = demoMockSubmit(Number(submit[1]), body.answers ?? {});
 
         return result ? NextResponse.json(result) : notAvailable();
     }

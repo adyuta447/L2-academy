@@ -5,20 +5,14 @@ import { arrow, learner } from '@/components/atoms/pixel-art';
 import { SpriteTile } from '@/components/atoms/sprite-tile';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import { useVisit } from '@/hooks/use-visit';
-import { api } from '@/lib/api/endpoints';
+import { useLogout } from '@/hooks/use-logout';
 import { profileEdit } from '@/routes';
 
 const itemClass = 'l2-sidenav-item notch w-full cursor-pointer rounded-none text-[0.9375rem] focus:bg-l2-alice focus:text-l2-indigo';
 
 export function UserMenuContent() {
     const cleanup = useMobileNavigation();
-    const visit = useVisit();
-
-    const handleLogout = () => {
-        cleanup();
-        void visit('post', api.auth.logout, undefined, { toastOnSuccess: false });
-    };
+    const handleLogout = useLogout();
 
     return (
         <>
