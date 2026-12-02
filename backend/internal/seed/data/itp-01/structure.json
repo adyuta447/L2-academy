@@ -1,0 +1,335 @@
+{
+  "kind": "structure",
+  "questions": [
+    {
+      "part": "structure",
+      "prompt": "The museum's oldest painting, _____ in the fifteenth century, was restored last spring.",
+      "options": {
+        "A": "which created",
+        "B": "created",
+        "C": "it was created",
+        "D": "was created"
+      },
+      "answer_key": "B",
+      "explanation": "\"Created\" is a past participle that reduces \"which was created\". The other choices add an extra verb or use the wrong voice."
+    },
+    {
+      "part": "structure",
+      "prompt": "Not only _____ the scholarship cover tuition, but it also pays for housing.",
+      "options": {
+        "A": "is",
+        "B": "has",
+        "C": "do",
+        "D": "does"
+      },
+      "answer_key": "D",
+      "explanation": "After \"Not only\" at the start of a clause, the auxiliary comes before the subject, and \"scholarship\" is singular, so \"does\" is correct."
+    },
+    {
+      "part": "structure",
+      "prompt": "_____ the library closes at midnight surprises many first-year students.",
+      "options": {
+        "A": "Because",
+        "B": "Which",
+        "C": "For",
+        "D": "That"
+      },
+      "answer_key": "D",
+      "explanation": "\"That the library closes at midnight\" is a noun clause that acts as the subject of \"surprises\"."
+    },
+    {
+      "part": "structure",
+      "prompt": "The course teaches students how to read critically, write clearly, and _____ their ideas.",
+      "options": {
+        "A": "presenting",
+        "B": "presentation",
+        "C": "present",
+        "D": "to be presented"
+      },
+      "answer_key": "C",
+      "explanation": "Parallel structure needs the base verb \"present\" to match \"read\" and \"write\"."
+    },
+    {
+      "part": "structure",
+      "prompt": "The new laboratory is far _____ the old one.",
+      "options": {
+        "A": "more spacious than",
+        "B": "spacious than",
+        "C": "most spacious than",
+        "D": "more spacious as"
+      },
+      "answer_key": "A",
+      "explanation": "A comparison with \"the old one\" needs the comparative form \"more spacious than\"."
+    },
+    {
+      "part": "structure",
+      "prompt": "Basalt, _____, covers much of the ocean floor.",
+      "options": {
+        "A": "a dark volcanic rock",
+        "B": "it is a dark volcanic rock",
+        "C": "which a dark volcanic rock",
+        "D": "that is dark volcanic rock"
+      },
+      "answer_key": "A",
+      "explanation": "An appositive noun phrase can follow \"Basalt\" without a verb. The other choices add or lose a verb incorrectly."
+    },
+    {
+      "part": "structure",
+      "prompt": "_____ the bridge was repaired last year, it is already showing cracks.",
+      "options": {
+        "A": "Despite",
+        "B": "However",
+        "C": "Because of",
+        "D": "Although"
+      },
+      "answer_key": "D",
+      "explanation": "\"Although\" introduces a full clause that contrasts with the main clause. \"Despite\" and \"because of\" need a noun, not a clause."
+    },
+    {
+      "part": "structure",
+      "prompt": "Researchers were surprised by the _____ with which the coral recovered.",
+      "options": {
+        "A": "speedy",
+        "B": "speedily",
+        "C": "speed",
+        "D": "fast"
+      },
+      "answer_key": "C",
+      "explanation": "A noun is needed after \"the\", so \"speed\" is correct. The other forms are adjectives or adverbs."
+    },
+    {
+      "part": "structure",
+      "prompt": "The professor _____ lecture I attended yesterday has published three books.",
+      "options": {
+        "A": "whose",
+        "B": "who",
+        "C": "whom",
+        "D": "which"
+      },
+      "answer_key": "A",
+      "explanation": "\"Whose\" shows possession and links the professor to \"lecture\"."
+    },
+    {
+      "part": "structure",
+      "prompt": "Along the river valley _____ several abandoned mills.",
+      "options": {
+        "A": "stands",
+        "B": "standing",
+        "C": "stand",
+        "D": "to stand"
+      },
+      "answer_key": "C",
+      "explanation": "After the place phrase, the subject \"mills\" follows the verb, so the plural verb \"stand\" is needed."
+    },
+    {
+      "part": "structure",
+      "prompt": "Had the committee received the report earlier, it _____ the budget sooner.",
+      "options": {
+        "A": "will approve",
+        "B": "approved",
+        "C": "would have approved",
+        "D": "would have been approved"
+      },
+      "answer_key": "C",
+      "explanation": "\"Had\" plus a past participle signals a past unreal condition, so the result needs \"would have approved\"."
+    },
+    {
+      "part": "structure",
+      "prompt": "Lena is interested in _____ a degree in marine biology.",
+      "options": {
+        "A": "earning",
+        "B": "earn",
+        "C": "to earn",
+        "D": "earned"
+      },
+      "answer_key": "A",
+      "explanation": "The preposition \"in\" is followed by a gerund, so \"earning\" is correct."
+    },
+    {
+      "part": "structure",
+      "prompt": "The festival, _____ every autumn, attracts visitors from distant towns.",
+      "options": {
+        "A": "which holds",
+        "B": "which is held",
+        "C": "it is regularly held",
+        "D": "holding it"
+      },
+      "answer_key": "B",
+      "explanation": "The festival does not hold anything, so the relative clause needs the passive \"which is held\"."
+    },
+    {
+      "part": "structure",
+      "prompt": "The more carefully the data were collected, _____ the results became.",
+      "options": {
+        "A": "more reliable",
+        "B": "the more reliable",
+        "C": "the most reliable",
+        "D": "reliably more"
+      },
+      "answer_key": "B",
+      "explanation": "The pattern \"the more..., the more...\" needs \"the more reliable\" in the second part."
+    },
+    {
+      "part": "structure",
+      "prompt": "Neither the students nor the instructor _____ aware of the schedule change.",
+      "options": {
+        "A": "were",
+        "B": "have been",
+        "C": "was",
+        "D": "are"
+      },
+      "answer_key": "C",
+      "explanation": "With \"neither...nor\", the verb agrees with the nearer subject, \"instructor\", which is singular."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The [A]discovery[/A] of several ancient tools [B]suggest[/B] that the settlement [C]was occupied[/C] [D]much earlier[/D] than historians had believed.",
+      "answer_key": "B",
+      "explanation": "\"Suggest\" should be \"suggests\" because its subject is the singular noun \"discovery\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "Scientists have [A]long[/A] known that [B]regular[/B] exercise improves [C]both[/C] physical and [D]mentally[/D] health.",
+      "answer_key": "D",
+      "explanation": "\"Mentally\" should be the adjective \"mental\" to match \"physical\" and describe \"health\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "By the time the rescue team [A]arrives[/A], the storm [B]had[/B] already [C]passed[/C] over [D]the island[/D].",
+      "answer_key": "A",
+      "explanation": "\"Arrives\" should be \"arrived\" because the past perfect \"had passed\" shows a story told in the past."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The library [A]will[/A] be [B]closed[/B] on Monday, [C]so[/C] students [D]can to borrow[/D] extra books on Friday.",
+      "answer_key": "D",
+      "explanation": "A modal verb is followed by the base verb, so \"can to borrow\" should be \"can borrow\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "After a long discussion, the council [A]voted[/A] to build [B]an[/B] new library [C]near[/C] the [D]campus[/D].",
+      "answer_key": "B",
+      "explanation": "\"An\" should be \"a\" because \"new\" begins with a consonant sound."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "Many species of frogs are [A]sensitive[/A] to changes [B]in[/B] water quality, [C]so[/C] biologists [D]depend of[/D] them as early warnings.",
+      "answer_key": "D",
+      "explanation": "The correct phrasal verb is \"depend on\", not \"depend of\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The workshop will teach participants how to [A]plan[/A] a budget, [B]saving[/B] money, and [C]avoid[/C] common [D]financial[/D] mistakes.",
+      "answer_key": "B",
+      "explanation": "The list needs parallel base verbs, so \"saving\" should be \"save\" to match \"plan\" and \"avoid\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "Of the two routes to the summit, the northern one is [A]the most[/A] difficult, [B]but[/B] it offers [C]better[/C] views [D]than[/D] the southern one.",
+      "answer_key": "A",
+      "explanation": "Only two routes are compared, so the sentence needs \"the more difficult\", not \"the most difficult\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The botanist [A]collected[/A] several [B]rare[/B] [C]specimen[/C] from [D]the remote valley[/D].",
+      "answer_key": "C",
+      "explanation": "\"Several\" needs a plural noun, so \"specimen\" should be \"specimens\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "Students are [A]encouraged[/A] [B]to visit[/B] the writing center [C]before[/C] [D]submit[/D] their final drafts.",
+      "answer_key": "D",
+      "explanation": "A preposition such as \"before\" is followed by a gerund, so \"submit\" should be \"submitting\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "Neither the [A]director[/A] nor the [B]assistants[/B] [C]was[/C] willing to [D]discuss[/D] the budget.",
+      "answer_key": "C",
+      "explanation": "The verb agrees with the nearer subject, \"assistants\", which is plural, so \"was\" should be \"were\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The architect [A]which[/A] designed the stadium [B]received[/B] an [C]award[/C] [D]last year[/D].",
+      "answer_key": "A",
+      "explanation": "A relative pronoun that refers to a person should be \"who\", not \"which\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "Since the new highway [A]opened[/A], traffic in the town center has [B]fell[/B] [C]sharply[/C], and local shops report [D]fewer[/D] customers.",
+      "answer_key": "B",
+      "explanation": "The present perfect \"has\" needs the past participle \"fallen\", not the past form \"fell\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The volcano [A]erupted[/A] twice last century, and scientists [B]are[/B] still [C]studying[/C] the ash that [D]fall[/D] across the region.",
+      "answer_key": "D",
+      "explanation": "The ash fell in the past, so \"fall\" should be the past form \"fell\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The [A]museum[/A], [B]which[/B] opened last year, [C]it[/C] already [D]attracts[/D] thousands of visitors each month.",
+      "answer_key": "C",
+      "explanation": "\"Museum\" is already the subject of \"attracts\", so the extra pronoun \"it\" must be removed."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The [A]visiting[/A] scientist is [B]best[/B] [C]known at[/C] her [D]research[/D] on ocean currents.",
+      "answer_key": "C",
+      "explanation": "The correct expression is \"known for\", not \"known at\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The company's [A]decision[/A] to [B]expansion[/B] into [C]foreign[/C] markets [D]surprised[/D] investors.",
+      "answer_key": "B",
+      "explanation": "After \"to\" the sentence needs a verb, so \"expansion\" should be \"expand\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The [A]new[/A] model [B]is[/B] [C]lighter[/C] and [D]more cheaper[/D] than the old one.",
+      "answer_key": "D",
+      "explanation": "\"Cheaper\" is already a comparative, so \"more cheaper\" should be just \"cheaper\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The volunteers spent the weekend [A]painting[/A] fences, [B]repairing[/B] benches, and [C]to plant[/C] [D]trees[/D] in the park.",
+      "answer_key": "C",
+      "explanation": "The list needs parallel -ing forms, so \"to plant\" should be \"planting\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "[A]A great deal of[/A] students [B]applied[/B] for the [C]scholarship[/C] [D]this year[/D].",
+      "answer_key": "A",
+      "explanation": "\"A great deal of\" is used with uncountable nouns. With the countable \"students\" it should be \"A large number of\" or \"Many\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "She [A]has lived[/A] in this city [B]since[/B] ten years, [C]and[/C] she [D]loves[/D] it.",
+      "answer_key": "B",
+      "explanation": "\"Since\" is used with a point in time. For a length of time, such as \"ten years\", the correct word is \"for\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The scholarships were awarded to [A]Lena[/A], [B]Omar[/B], and [C]he[/C] after a [D]competitive[/D] review.",
+      "answer_key": "C",
+      "explanation": "After the preposition \"to\", the object form \"him\" is needed, not the subject form \"he\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The [A]exhibit[/A] was [B]so[/B] popular [C]what[/C] the museum extended it [D]by[/D] two months.",
+      "answer_key": "C",
+      "explanation": "The pattern \"so popular that\" needs \"that\", not \"what\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "[A]Despite of[/A] the heavy rain, the match [B]continued[/B] [C]without[/C] [D]interruption[/D].",
+      "answer_key": "A",
+      "explanation": "\"Despite\" is never followed by \"of\". The correct form is \"Despite the heavy rain\" or \"In spite of the heavy rain\"."
+    },
+    {
+      "part": "written_expression",
+      "prompt": "The mayor [A]suggested[/A] [B]to build[/B] a new bridge [C]to reduce[/C] traffic [D]downtown[/D].",
+      "answer_key": "B",
+      "explanation": "The verb \"suggest\" is followed by a gerund, so \"to build\" should be \"building\"."
+    }
+  ]
+}

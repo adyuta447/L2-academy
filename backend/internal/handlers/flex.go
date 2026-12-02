@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"encoding/json"
+	"reflect"
 	"strconv"
 	"strings"
 )
@@ -20,7 +21,7 @@ func (f *flexUint) UnmarshalJSON(b []byte) error {
 
 	n, err := strconv.ParseUint(s, 10, 64)
 	if err != nil {
-		return err
+		return &json.UnmarshalTypeError{Value: "string", Type: reflect.TypeFor[uint]()}
 	}
 	v := uint(n)
 	f.Value = &v
@@ -41,7 +42,7 @@ func (f *flexInt) UnmarshalJSON(b []byte) error {
 
 	n, err := strconv.ParseFloat(s, 64)
 	if err != nil {
-		return err
+		return &json.UnmarshalTypeError{Value: "string", Type: reflect.TypeFor[int]()}
 	}
 	v := int(n)
 	f.Value = &v
@@ -67,7 +68,6 @@ func (f *flexBool) UnmarshalJSON(b []byte) error {
 }
 
 type flexString struct{ Value *string }
-
 
 func (f *flexString) UnmarshalJSON(b []byte) error {
 	trimmed := bytes.TrimSpace(b)

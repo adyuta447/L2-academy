@@ -1,0 +1,850 @@
+{
+  "kind": "listening",
+  "stimuli": [
+    {
+      "kind": "audio",
+      "title": "Short conversation 1",
+      "transcript": "M: Did you finish the reading for tomorrow's sociology seminar?\nW: I got through the first two chapters, but I fell asleep somewhere in the third.\nNARRATOR: What does the woman imply?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman imply?",
+          "options": {
+            "A": "She found the third chapter surprisingly fascinating.",
+            "B": "She plans to skip the seminar tomorrow.",
+            "C": "She finished the reading before the man did.",
+            "D": "She has not completed all of the assigned reading."
+          },
+          "answer_key": "D",
+          "explanation": "She only got through two chapters and fell asleep during the third, so the reading is incomplete. Nothing suggests she will skip the seminar."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 2",
+      "transcript": "W: The dining hall stopped serving breakfast at nine, and it's already quarter past.\nM: There's a café in the science building that stays open all morning.\nNARRATOR: What does the man suggest the woman do?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man suggest the woman do?",
+          "options": {
+            "A": "Wait until the dining hall serves lunch.",
+            "B": "Ask the dining hall to reopen its kitchen.",
+            "C": "Buy groceries from the campus market.",
+            "D": "Eat at a café in another building."
+          },
+          "answer_key": "D",
+          "explanation": "The man points out a café in the science building that is open all morning. He does not mention lunch or groceries."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 3",
+      "transcript": "M: I've been staring at this lab report for two hours and I still haven't written a single sentence.\nW: Why don't you outline it first? Once you have the main points, the writing goes much faster.\nNARRATOR: What does the woman recommend?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman recommend?",
+          "options": {
+            "A": "Asking the professor for more time",
+            "B": "Repeating the experiment this week",
+            "C": "Writing the report with a classmate",
+            "D": "Making an outline before writing"
+          },
+          "answer_key": "D",
+          "explanation": "\"Why don't you outline it first?\" is a suggestion to plan the report before writing it. The other choices are never mentioned."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 4",
+      "transcript": "M: Are you coming to the film club tonight?\nW: I'd love to, but my chemistry exam is first thing tomorrow morning.\nNARRATOR: What will the woman probably do tonight?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What will the woman probably do tonight?",
+          "options": {
+            "A": "Stay home and study for her exam.",
+            "B": "Attend the film club's meeting tonight.",
+            "C": "Take her chemistry exam early.",
+            "D": "Help the club organize a movie."
+          },
+          "answer_key": "A",
+          "explanation": "She would like to go but has an exam first thing tomorrow, so she will most likely stay home and study."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 5",
+      "transcript": "W: I heard you're thinking of switching your major to geology.\nM: I'm on the fence. The field trips sound great, but I'm not sure about the job market.\nNARRATOR: What does the man mean?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man mean?",
+          "options": {
+            "A": "He has already changed his major.",
+            "B": "He has not made a decision yet.",
+            "C": "He dislikes going on field trips.",
+            "D": "He is confident about finding a job."
+          },
+          "answer_key": "B",
+          "explanation": "\"On the fence\" means undecided. He likes the field trips but is unsure about jobs, so he has not chosen yet."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 6",
+      "transcript": "M: Could you lend me your calculator? Mine died in the middle of the quiz.\nW: Sure, but I'll need it back before the next class at one.\nNARRATOR: What does the woman want the man to do?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman want the man to do?",
+          "options": {
+            "A": "Buy a new calculator for the class.",
+            "B": "Return the calculator by one o'clock.",
+            "C": "Retake the quiz at a later time.",
+            "D": "Skip the class that starts at one."
+          },
+          "answer_key": "B",
+          "explanation": "She agrees to lend it but says she needs it back before the class at one."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 7",
+      "transcript": "W: The economics professor's lectures always run past the bell, don't they?\nM: Every time. That's why I never schedule anything right after her class.\nNARRATOR: What does the man imply?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man imply?",
+          "options": {
+            "A": "He has often arrived late to her long lectures.",
+            "B": "He enjoys her longer lectures the most.",
+            "C": "He avoids making plans right after that class.",
+            "D": "He has decided to drop her course."
+          },
+          "answer_key": "C",
+          "explanation": "The man never schedules anything after her class because it always runs long. He does not say he is late or leaving the course."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 8",
+      "transcript": "M: My bike has a flat tire again, and the repair shop on campus doesn't open until Monday.\nW: You could borrow my roommate's bike this weekend. She's away visiting her family.\nNARRATOR: What does the woman suggest?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman suggest?",
+          "options": {
+            "A": "Using her roommate's bike for now",
+            "B": "Fixing the flat tire himself",
+            "C": "Walking to the repair shop on Monday",
+            "D": "Buying a new bike from an online store"
+          },
+          "answer_key": "A",
+          "explanation": "She offers her roommate's bike for the weekend, since the repair shop is closed until Monday."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 9",
+      "transcript": "W: Did you see the schedule? They moved the guest lecture from Thursday to Wednesday.\nM: Wednesday? I have my part-time shift then. I'll have to ask someone to cover for me.\nNARRATOR: What will the man probably do?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What will the man probably do?",
+          "options": {
+            "A": "Skip the guest lecture entirely.",
+            "B": "Try to change his work shift.",
+            "C": "Ask the speaker to come on Thursday.",
+            "D": "Quit his part-time job this week."
+          },
+          "answer_key": "B",
+          "explanation": "He has a shift on Wednesday and says he will ask someone to cover it, so he is trying to change his shift."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 10",
+      "transcript": "M: How did your presentation go?\nW: Better than I expected. It was a piece of cake once I stopped worrying.\nNARRATOR: What does the woman mean?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman mean?",
+          "options": {
+            "A": "The talk was easy for her.",
+            "B": "She brought a snack for everyone.",
+            "C": "She was too nervous to finish.",
+            "D": "She has not presented yet."
+          },
+          "answer_key": "A",
+          "explanation": "\"A piece of cake\" is an idiom for something very easy."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 11",
+      "transcript": "W: I can't find my student ID anywhere, and I need it to get into the gym.\nM: Check the lost-and-found at the front desk. People turn things in all the time.\nNARRATOR: What does the man suggest the woman do?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man suggest the woman do?",
+          "options": {
+            "A": "Order a replacement through the website.",
+            "B": "Borrow a friend's card to get inside.",
+            "C": "Skip her workout for today.",
+            "D": "Look for the card at the front desk."
+          },
+          "answer_key": "D",
+          "explanation": "The man suggests the lost-and-found at the front desk because people often turn lost things in there."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 12",
+      "transcript": "M: I thought the bookstore had the used copy of our statistics textbook for half price.\nW: It did, but they sold out on the first day of the semester.\nNARRATOR: What can be inferred about the used textbooks?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What can be inferred about the used textbooks?",
+          "options": {
+            "A": "They cost more than the man expected.",
+            "B": "The bookstore never stocked any copies.",
+            "C": "The man already owns one of them.",
+            "D": "Students bought them very quickly."
+          },
+          "answer_key": "D",
+          "explanation": "The copies sold out on the first day of the semester, so students bought them quickly."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 13",
+      "transcript": "W: Are you going to the library to work on the group project?\nM: Not yet. I have to pick up my sister from the train station first.\nNARRATOR: What will the man do before going to the library?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What will the man do before going to the library?",
+          "options": {
+            "A": "Meet his sister at the train station.",
+            "B": "Finish the group project at home.",
+            "C": "Study with his sister on campus.",
+            "D": "Return a book to the front desk."
+          },
+          "answer_key": "A",
+          "explanation": "He says he must pick up his sister from the station first."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 14",
+      "transcript": "M: The heating in my dorm broke last night, and it was freezing.\nW: You should report it to the residence office. They usually fix these things within a day.\nNARRATOR: What does the woman advise the man to do?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman advise the man to do?",
+          "options": {
+            "A": "Move into a different dormitory",
+            "B": "Buy a portable heater for his room",
+            "C": "Tell the residence office about the problem",
+            "D": "Wait for the heating to start working again"
+          },
+          "answer_key": "C",
+          "explanation": "She says the residence office usually fixes such problems within a day, so he should report it."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 15",
+      "transcript": "W: Dana wasn't in the study group today.\nM: She's feeling under the weather, so she's resting at home.\nNARRATOR: What does the man say about Dana?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man say about Dana?",
+          "options": {
+            "A": "She is traveling for her job.",
+            "B": "She forgot about the meeting.",
+            "C": "She is not feeling well.",
+            "D": "She is studying alone at home."
+          },
+          "answer_key": "C",
+          "explanation": "\"Under the weather\" means slightly ill, and he adds that she is resting at home."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 16",
+      "transcript": "M: Should we sit near the front of the lecture hall or near the back?\nW: The front, definitely. The projector screen is hard to read from anywhere else.\nNARRATOR: What does the woman say about the lecture hall?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman say about the lecture hall?",
+          "options": {
+            "A": "The screen is hard to read from the back.",
+            "B": "The projector has not been working lately.",
+            "C": "The seats in front are already taken.",
+            "D": "The room is too small for the class."
+          },
+          "answer_key": "A",
+          "explanation": "She prefers the front because the projector screen is hard to read from anywhere else in the room."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 17",
+      "transcript": "W: I should have started my term paper earlier.\nM: Well, you still have a week. If you write a page a day, you'll finish with time to spare.\nNARRATOR: What does the man mean?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man mean?",
+          "options": {
+            "A": "The paper is already overdue.",
+            "B": "The page limit is too strict.",
+            "C": "The woman can still finish on time.",
+            "D": "She should write a much shorter paper now."
+          },
+          "answer_key": "C",
+          "explanation": "He says she still has a week and, writing a page a day, will finish with time to spare."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 18",
+      "transcript": "M: I'm so glad the exam was postponed.\nW: Me too. Now I can finally review the chapters I skipped.\nNARRATOR: What will the students probably do with the extra time?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What will the students probably do with the extra time?",
+          "options": {
+            "A": "Study material they have not reviewed",
+            "B": "Take a short trip off campus",
+            "C": "Work extra hours at their jobs",
+            "D": "Ask the professor for easier questions"
+          },
+          "answer_key": "A",
+          "explanation": "Both are glad about the delay, and the woman says she can now review the chapters she skipped."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 19",
+      "transcript": "W: Which would you rather take next term, Ancient History or Modern Art?\nM: Art, no question. The history course has twice as much reading.\nNARRATOR: Why does the man prefer the art course?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "Why does the man prefer the art course?",
+          "options": {
+            "A": "It requires less reading.",
+            "B": "It meets at a better time.",
+            "C": "His friend teaches the course.",
+            "D": "Its exam is shorter than the other."
+          },
+          "answer_key": "A",
+          "explanation": "He says the history course has twice as much reading, so the art course has less."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 20",
+      "transcript": "M: We've been revising these charts since noon. Shall we call it a day?\nW: Let's finish this last one, and then I'm ready to stop.\nNARRATOR: What does the woman mean?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman mean?",
+          "options": {
+            "A": "She wants to start the charts over.",
+            "B": "She will stop after one more chart.",
+            "C": "She has already completed all the charts.",
+            "D": "She would like to work until midnight."
+          },
+          "answer_key": "B",
+          "explanation": "\"Call it a day\" means stop working. She agrees to stop once the last chart is finished."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 21",
+      "transcript": "W: I didn't realize the campus shuttle stops running at ten.\nM: Neither did I until I missed the last one last week.\nNARRATOR: What does the man imply?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man imply?",
+          "options": {
+            "A": "He missed the last shuttle recently.",
+            "B": "He usually drives to campus instead.",
+            "C": "The shuttle runs all night on weekends.",
+            "D": "He works at the shuttle office."
+          },
+          "answer_key": "A",
+          "explanation": "He found out about the ten o'clock stop only after he missed the last shuttle last week."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 22",
+      "transcript": "M: I'm moving into the new apartment on Saturday, and I have no idea how I'll carry all my books.\nW: My cousin has a van. I'm sure he wouldn't mind helping.\nNARRATOR: What does the woman offer to do?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman offer to do?",
+          "options": {
+            "A": "Lend the man some of her books",
+            "B": "Ask her cousin to help with the move",
+            "C": "Drive the man's books to campus herself",
+            "D": "Rent a van for the weekend"
+          },
+          "answer_key": "B",
+          "explanation": "She mentions that her cousin has a van and would probably help, so she offers to ask him."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 23",
+      "transcript": "W: Twenty dollars for a parking permit? That's more than I expected.\nM: It's a bargain compared to the garage downtown, believe me.\nNARRATOR: What does the man mean?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man mean?",
+          "options": {
+            "A": "Parking downtown costs nothing at all.",
+            "B": "The permit price will drop soon.",
+            "C": "The woman should not park on campus.",
+            "D": "The campus permit is fairly cheap."
+          },
+          "answer_key": "D",
+          "explanation": "Calling it \"a bargain\" compared with the downtown garage means the permit is cheap by comparison."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 24",
+      "transcript": "M: Does the writing center take walk-ins, or do I need an appointment?\nW: Both. But if you come in the afternoon, the wait is usually much shorter.\nNARRATOR: What does the woman say about the writing center?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman say about the writing center?",
+          "options": {
+            "A": "It accepts only students with appointments.",
+            "B": "It closes early on most afternoons.",
+            "C": "It is less crowded in the afternoon.",
+            "D": "It does not help with long essays."
+          },
+          "answer_key": "C",
+          "explanation": "She says both walk-ins and appointments are possible, and the afternoon wait is shorter."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 25",
+      "transcript": "W: I thought this chemistry course would be harder than biology.\nM: That's what I thought too, but the labs are surprisingly straightforward.\nNARRATOR: What does the man imply about the chemistry labs?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man imply about the chemistry labs?",
+          "options": {
+            "A": "They last longer than the biology labs.",
+            "B": "They require very costly equipment.",
+            "C": "They are not required for the course.",
+            "D": "They are easier than he expected."
+          },
+          "answer_key": "D",
+          "explanation": "\"Surprisingly straightforward\" means easier than expected."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 26",
+      "transcript": "M: Where is everyone? The cafeteria is nearly empty.\nW: Most people went home early. Classes were canceled after the water pipe burst.\nNARRATOR: Why is the cafeteria nearly empty?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "Why is the cafeteria nearly empty?",
+          "options": {
+            "A": "The cafeteria is being cleaned.",
+            "B": "Classes were canceled for the day.",
+            "C": "Lunch has not been served yet.",
+            "D": "The students are all on a class field trip."
+          },
+          "answer_key": "B",
+          "explanation": "The woman explains that classes were canceled, so most people went home early."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 27",
+      "transcript": "W: I'd like to join the hiking club, but I don't own proper boots.\nM: They rent equipment to new members, so you don't need to buy anything.\nNARRATOR: What does the man tell the woman?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man tell the woman?",
+          "options": {
+            "A": "Boots are required at every event.",
+            "B": "The club is not accepting members.",
+            "C": "She can rent boots from the club.",
+            "D": "She should order boots online."
+          },
+          "answer_key": "C",
+          "explanation": "He says the club rents equipment to new members, so she does not have to buy boots."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 28",
+      "transcript": "M: I wish I had taken notes in that lecture.\nW: I did. You're welcome to copy mine, as long as you return them tomorrow.\nNARRATOR: What will the man probably do?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What will the man probably do?",
+          "options": {
+            "A": "Ask the professor for a recording",
+            "B": "Copy the woman's lecture notes",
+            "C": "Attend the same lecture once more",
+            "D": "Rewrite his own notes from memory"
+          },
+          "answer_key": "B",
+          "explanation": "She offers her notes on the condition that he returns them tomorrow."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 29",
+      "transcript": "W: The registrar's office is open until five, right?\nM: Normally, yes, but on Fridays it closes at three.\nNARRATOR: What does the man tell the woman?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the man tell the woman?",
+          "options": {
+            "A": "The office stays open later on Fridays.",
+            "B": "The office is closed for the whole week.",
+            "C": "The woman should return after five.",
+            "D": "The office has shorter hours on Fridays."
+          },
+          "answer_key": "D",
+          "explanation": "He says it normally closes at five but closes at three on Fridays."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Short conversation 30",
+      "transcript": "M: That new café near the dorms is always so crowded.\nW: I know, but the coffee there is better than anywhere else, so I don't mind waiting.\nNARRATOR: What does the woman mean?",
+      "questions": [
+        {
+          "part": "A",
+          "prompt": "What does the woman mean?",
+          "options": {
+            "A": "She avoids the café because of the crowds.",
+            "B": "She prefers the coffee in the dormitory.",
+            "C": "She is waiting there for a friend.",
+            "D": "She thinks the café is worth the wait."
+          },
+          "answer_key": "D",
+          "explanation": "She says the coffee is better than anywhere else, so waiting does not bother her."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Conversation 1",
+      "transcript": "M: Maya, I'm glad I found you. Have you thought more about our environmental science project?\nW: I have. I keep coming back to food waste in the dining hall. Last week I noticed how many full plates went straight into the bins.\nM: Good topic, but I'm worried about collecting real data. The professor said articles alone won't be enough.\nW: I talked to the dining hall manager yesterday. She said we can weigh the discarded food for a week, as long as we do it after lunch, when the kitchen staff are finished.\nM: That's messy, but it gives us solid numbers. We could also hand out a short survey asking why students leave food behind.\nW: Good idea. We'd need at least a hundred responses for it to mean anything.\nM: That's a lot, but if we stand near the entrance at dinner, we could get that many in a few evenings.\nW: Then I'll handle the weighing, since I have free afternoons. You're better with spreadsheets, so you could write the survey and enter the results.\nM: Fine. When is the proposal due?\nW: Friday. The professor wants a one-page outline of our plan and methods.\nM: Then let's write it together in the library tomorrow.\nW: I work at the campus bookstore in the mornings, but I'm free at two.\nM: Two is fine. I'll bring my laptop and a draft of the survey questions.",
+      "questions": [
+        {
+          "part": "B",
+          "prompt": "What are the students mainly discussing?",
+          "options": {
+            "A": "How to plan a project about food waste",
+            "B": "How to find a job in the dining hall",
+            "C": "Why a professor changed the due date",
+            "D": "Where to hold a study group on Friday"
+          },
+          "answer_key": "A",
+          "explanation": "They choose a topic, a way to collect data and a way to divide the work for their environmental science project."
+        },
+        {
+          "part": "B",
+          "prompt": "According to the woman, when can the food be weighed?",
+          "options": {
+            "A": "After the kitchen staff finish lunch",
+            "B": "Before the dining hall opens each day",
+            "C": "During the busiest part of dinner",
+            "D": "Whenever the manager is not on duty"
+          },
+          "answer_key": "A",
+          "explanation": "The woman says the manager allows weighing as long as it is done after lunch, when the kitchen staff are finished."
+        },
+        {
+          "part": "B",
+          "prompt": "How many survey responses does the woman think they need?",
+          "options": {
+            "A": "About ten",
+            "B": "At least a hundred",
+            "C": "Around thirty",
+            "D": "Nearly five hundred"
+          },
+          "answer_key": "B",
+          "explanation": "She says they need at least a hundred responses for the survey to mean anything."
+        },
+        {
+          "part": "B",
+          "prompt": "What will the students probably do at two o'clock tomorrow?",
+          "options": {
+            "A": "Weigh food in the dining hall",
+            "B": "Hand out surveys at the entrance",
+            "C": "Meet with the dining hall manager",
+            "D": "Write their proposal in the library"
+          },
+          "answer_key": "D",
+          "explanation": "The man suggests writing the proposal together in the library tomorrow, and the woman is free at two."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Conversation 2",
+      "transcript": "W: Hi. I'm writing a history paper on how the railway changed our town in the 1890s. Someone told me the library has old newspapers.\nM: We do. Newspapers from that period are on microfilm, which you view on a special reader.\nW: Is any of it online? I'd rather search by keyword than scroll through years of pages.\nM: A small part is, but the digital archive only starts in 1900. There is a subject index of article titles, though. Looking up \"railway\" there should save you a lot of time.\nW: Can I make copies of the pages I find?\nM: You can't photograph them, but the reader can save an image to a flash drive. Or I can email the images to you. That's free, but it takes a day.\nW: Emailing is fine. My paper isn't due for two weeks. Do I need to reserve the reader?\nM: Yes. There are only two, and they get busy near midterms. Would tomorrow at three work?\nW: I have class until four, but I could come Thursday morning.\nM: Thursday at ten is open. Each session lasts ninety minutes.\nW: Perfect. I'll take it. Thanks a lot.\nM: My pleasure. Look through the subject index before you come, so you know which dates to request.",
+      "questions": [
+        {
+          "part": "B",
+          "prompt": "Why does the woman visit the library?",
+          "options": {
+            "A": "To return a book she borrowed",
+            "B": "To apply for a job at the library",
+            "C": "To print pages for another class",
+            "D": "To find sources for a history paper"
+          },
+          "answer_key": "D",
+          "explanation": "She says she is writing a history paper about the railway and asks about old newspapers."
+        },
+        {
+          "part": "B",
+          "prompt": "Why can't the woman search the 1890s newspapers by keyword online?",
+          "options": {
+            "A": "The digital archive begins in 1900.",
+            "B": "The microfilm reader is out of order.",
+            "C": "The newspapers were destroyed long ago.",
+            "D": "The index is only for faculty members."
+          },
+          "answer_key": "A",
+          "explanation": "The librarian explains that only a small part is online and the digital archive starts in 1900."
+        },
+        {
+          "part": "B",
+          "prompt": "How will the woman get images of the newspaper pages?",
+          "options": {
+            "A": "She will photograph them with her phone.",
+            "B": "The librarian will email them to her.",
+            "C": "She will buy a flash drive at the desk.",
+            "D": "She will print each page at the library."
+          },
+          "answer_key": "B",
+          "explanation": "She says emailing is fine. Photographing is not allowed, and she does not choose the other options."
+        },
+        {
+          "part": "B",
+          "prompt": "What will the woman probably do before Thursday?",
+          "options": {
+            "A": "Look through the subject index for dates",
+            "B": "Reserve a second session this week",
+            "C": "Return to ask about the digital archive",
+            "D": "Buy a flash drive from the front desk"
+          },
+          "answer_key": "A",
+          "explanation": "The librarian tells her to look through the subject index before she comes so she knows which dates to request."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Talk 1",
+      "transcript": "Good afternoon, everyone. Today I want to continue our unit on sustainable architecture by looking at green roofs, which are roofs partly or fully covered with soil and living plants. They may sound like a modern invention, but people in northern Europe were covering their houses with turf centuries ago to keep out the cold. What is new is that engineers now design these roofs on purpose, in layers, for several reasons.\n\nThe first reason is temperature. On a hot summer day, a dark roof can become thirty or forty degrees hotter than the surrounding air. A green roof stays much cooler, because the plants shade the surface and release water vapor. Cooler roofs mean the building below needs less air conditioning, and entire neighborhoods can feel a little less hot.\n\nThe second reason is rainwater. In a city, rain falls on hard surfaces and rushes into the drains all at once, which can overload the sewer system during a storm. A green roof acts like a sponge. Studies in several cities suggest that a well-built roof can hold back half of the rain from a typical shower and release the rest slowly.\n\nNow, green roofs do have drawbacks. Wet soil is heavy, so many older buildings would need extra support before a roof garden could be added. And although the plants are chosen to survive with little care, someone still has to weed and inspect the roof, which adds to the cost.\n\nFor next week, I'd like you to choose one building on campus and decide whether a green roof would be practical there. Think about its age, its roof shape, and who would maintain it.",
+      "questions": [
+        {
+          "part": "C",
+          "prompt": "What is the main topic of the talk?",
+          "options": {
+            "A": "Why older buildings lose heat in winter",
+            "B": "How green roofs work and what they offer",
+            "C": "How city sewer systems have been repaired",
+            "D": "The history of roofing in northern Europe"
+          },
+          "answer_key": "B",
+          "explanation": "After a short introduction, the speaker explains the benefits of green roofs, temperature and rainwater, and then their drawbacks."
+        },
+        {
+          "part": "C",
+          "prompt": "According to the speaker, why does a green roof stay cooler than a dark roof?",
+          "options": {
+            "A": "The light-colored soil reflects most of the sunlight.",
+            "B": "Rainwater constantly washes the surface.",
+            "C": "Plants shade the surface and release water vapor.",
+            "D": "The roof is painted a light color."
+          },
+          "answer_key": "C",
+          "explanation": "The speaker says the plants shade the surface and release water vapor."
+        },
+        {
+          "part": "C",
+          "prompt": "Why does the speaker compare a green roof to a sponge?",
+          "options": {
+            "A": "To explain why the roof is so heavy",
+            "B": "To suggest that it must be replaced every few years",
+            "C": "To describe how roots grow through the soil",
+            "D": "To show that it holds rain and releases it slowly"
+          },
+          "answer_key": "D",
+          "explanation": "A sponge soaks up water and lets it out slowly, just as a green roof holds back rain and releases the rest gradually."
+        },
+        {
+          "part": "C",
+          "prompt": "What does the speaker imply about older buildings?",
+          "options": {
+            "A": "They already have roofs covered with turf.",
+            "B": "They may need extra support before getting a green roof.",
+            "C": "They are too cool to need a roof garden.",
+            "D": "They are generally much cheaper to maintain than newer buildings."
+          },
+          "answer_key": "B",
+          "explanation": "The speaker says wet soil is heavy, so many older buildings would need extra support."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Talk 2",
+      "transcript": "Welcome back. Last time we discussed how most plants lose water through tiny openings in their leaves called stomata. This morning we'll look at what happens when a plant must live where water is scarce, namely in the desert, and I'll group the strategies into three types.\n\nThe first type avoids the problem by timing. After a rare rainstorm, certain wildflower seeds sprout within days, grow, bloom, and drop new seeds in a matter of weeks. Then the plant dies, and the seeds wait in the dry soil, sometimes for years, until the next rain. The adult plant, in other words, never experiences drought at all.\n\nThe second type are the water storers. The cactus is the best-known example. Its thick stem swells with water after rain and shrinks slowly during the dry months, while a waxy skin keeps the water inside. Instead of leaves, a cactus has spines, which reduce water loss and also discourage animals from taking a bite.\n\nThe third type reaches for water that's out of sight. Some desert shrubs send roots down more than twenty meters, far below the dry surface. Others spread a shallow network of roots across a very wide area, so that even a light shower is absorbed before it evaporates.\n\nInterestingly, many of these plants open their stomata only at night, when the air is cooler and less water escapes. This adaptation is one reason that you can find life in places that look, at first glance, completely empty. Please read chapter six before our next meeting, because we'll look at how animals share these habitats.",
+      "questions": [
+        {
+          "part": "C",
+          "prompt": "What is the lecture mainly about?",
+          "options": {
+            "A": "Ways that plants survive in very dry places",
+            "B": "How heat damages the leaves of desert plants",
+            "C": "Why some deserts receive so little rain",
+            "D": "How animals and plants share desert habitats"
+          },
+          "answer_key": "A",
+          "explanation": "The speaker groups desert plants into three types according to how they cope with scarce water. Animals are saved for the next meeting."
+        },
+        {
+          "part": "C",
+          "prompt": "According to the speaker, what happens to wildflower seeds after they drop?",
+          "options": {
+            "A": "They wait in the soil until the next rain.",
+            "B": "They sprout again within a few days.",
+            "C": "They are carried far away by hungry desert animals.",
+            "D": "They die when the adult plant dies."
+          },
+          "answer_key": "A",
+          "explanation": "The seeds wait in the dry soil, sometimes for years, until the next rain."
+        },
+        {
+          "part": "C",
+          "prompt": "How does the speaker organize the discussion of desert plants?",
+          "options": {
+            "A": "By comparing deserts on several different continents",
+            "B": "By following one plant through its whole life",
+            "C": "By listing the problems each plant causes",
+            "D": "By describing three types of strategies in turn"
+          },
+          "answer_key": "D",
+          "explanation": "The speaker announces three types of strategies and then describes timing, storing and reaching deep water in order."
+        },
+        {
+          "part": "C",
+          "prompt": "What does the speaker imply about deserts?",
+          "options": {
+            "A": "They are almost completely empty of any plants.",
+            "B": "They never receive any rain at all.",
+            "C": "They are home to only a few animals.",
+            "D": "They hold more life than they first appear to."
+          },
+          "answer_key": "D",
+          "explanation": "The speaker says life exists in places that look, at first glance, completely empty."
+        }
+      ]
+    },
+    {
+      "kind": "audio",
+      "title": "Talk 3",
+      "transcript": "Let's start today's session with a question. Have you ever studied late into the night, then found that the material made much more sense after you slept? That's not just your imagination. Researchers who study sleep believe that the brain does important work on memories while we rest, and I'd like to explain how.\n\nFirst, some background. A night of sleep isn't one long, uniform state. Instead, we move through repeating cycles of about ninety minutes, and each cycle includes lighter sleep, deep sleep, and a stage called REM, when most vivid dreaming occurs. Deep sleep dominates the early part of the night, while REM sleep becomes longer toward morning.\n\nNow, to the research. In one well-known type of experiment, volunteers learn a list of word pairs in the evening. Half of them then sleep normally, while the other half stay awake all night. Afterward, everyone is tested, and the group that slept remembers noticeably more, even when the sleepless group is allowed to recover before the test. That suggests sleep does more than simply rest the brain. It helps to stabilize new information.\n\nScientists think deep sleep may strengthen facts and names, while REM sleep may help us connect ideas and practice skills, such as a piano piece. Of course, this is still debated, and the evidence is stronger for some kinds of memory than others.\n\nSo, what does this mean for you as students? Cramming through the night may feel productive, but you may do better if you study, sleep, and then review briefly in the morning. We'll come back to study techniques in week nine.",
+      "questions": [
+        {
+          "part": "C",
+          "prompt": "What is the talk mainly about?",
+          "options": {
+            "A": "Why students dream more during exams",
+            "B": "How to design a good sleep experiment",
+            "C": "How sleep affects the storing of memories",
+            "D": "What makes so many people stay awake at night"
+          },
+          "answer_key": "C",
+          "explanation": "The speaker explains research suggesting that sleep helps stabilize and organize new memories."
+        },
+        {
+          "part": "C",
+          "prompt": "According to the speaker, when does REM sleep become longer?",
+          "options": {
+            "A": "During the first ninety minutes of sleep",
+            "B": "Toward the end of the night",
+            "C": "When people study late at night",
+            "D": "After each period of deep sleep"
+          },
+          "answer_key": "B",
+          "explanation": "The speaker says deep sleep dominates early in the night, while REM sleep becomes longer toward morning."
+        },
+        {
+          "part": "C",
+          "prompt": "Why does the speaker describe the experiment with word pairs?",
+          "options": {
+            "A": "To prove that dreaming causes forgetting",
+            "B": "To explain how long each sleep cycle lasts",
+            "C": "To demonstrate that every memory is stable",
+            "D": "To show evidence that sleep helps memory"
+          },
+          "answer_key": "D",
+          "explanation": "The group that slept remembered more, which supports the idea that sleep helps memory."
+        },
+        {
+          "part": "C",
+          "prompt": "What does the speaker imply about studying all night?",
+          "options": {
+            "A": "It may work less well than studying and then sleeping.",
+            "B": "It is usually the best way to learn long lists of words.",
+            "C": "It helps only with practicing skills.",
+            "D": "It makes REM sleep last longer."
+          },
+          "answer_key": "A",
+          "explanation": "The speaker advises studying, sleeping, and then reviewing, which suggests that cramming may be less effective."
+        }
+      ]
+    }
+  ]
+}

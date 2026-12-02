@@ -3,6 +3,12 @@ package models
 
 import "time"
 
+// User roles. The database CHECK constraint accepts exactly these two.
+const (
+	RoleUser  = "user"
+	RoleAdmin = "admin"
+)
+
 // User is a student or an administrator.
 type User struct {
 	ID                    uint       `gorm:"primaryKey" json:"id"`
@@ -42,5 +48,5 @@ type User struct {
 
 // IsAdmin reports whether the user may use the admin area.
 func (u User) IsAdmin() bool {
-	return u.Role == "admin"
+	return u.Role == RoleAdmin
 }

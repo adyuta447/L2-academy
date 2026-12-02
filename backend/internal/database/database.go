@@ -1,8 +1,11 @@
-// Package database opens the PostgreSQL connection and keeps the schema in sync with the models.
+// Package database opens the PostgreSQL connection and runs the versioned SQL migrations.
 package database
 
 import (
-	"github.com/l2-academy/backend/internal/models"
+	"log"
+	"os"
+	"time"
+
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -11,12 +14,14 @@ import (
 // Connect opens PostgreSQL at dsn.
 func Connect(dsn string) (*gorm.DB, error) {
 	return gorm.Open(postgres.Open(dsn), &gorm.Config{
-		Logger:         logger.Default.LogMode(logger.Warn),
+		Logger: logger.New(log.New(os.Stderr, "", log.LstdFlags), logger.Config{
+			SlowThreshold: 200 * time.Millisecond,
+			LogLevel:      logger.Warn,
+			// A missing row is an expected answer (unknown email), not a fault, and must not fill the log.
+			IgnoreRecordNotFoundError: true,
+			// Log "$1" instead of values: emails and tokens must not end up in logs.
+			ParameterizedQueries: true,
+		}),
 		TranslateError: true,
 	})
-}
-
-// Migrate creates or updates every table.
-func Migrate(db *gorm.DB) error {
-	return db.AutoMigrate(&models.User{})
 }

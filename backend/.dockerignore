@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+!.env.example
+storage/
+bin/
+.agents/
+agent/
+.claude/
+docs/
+PLAN.md
+skills-lock.json
+Dockerfile
+docker-compose.yml
+**/*_test.go

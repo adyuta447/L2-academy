@@ -1,0 +1,640 @@
+{
+  "kind": "reading",
+  "stimuli": [
+    {
+      "kind": "passage",
+      "title": "How Limestone Caves Form",
+      "passage": "Caves are among the most striking features of the natural landscape, yet few visitors who walk through a limestone cavern realize that they are standing inside a hole carved mostly by rainwater. The process begins on the surface, where rain absorbs carbon dioxide from the air and from the soil and becomes a weak acid.\n\nLimestone is a rock made largely of calcium carbonate, the same material that forms the shells of many sea creatures. When slightly acidic water meets it, the rock slowly dissolves. The water seeps into tiny cracks and widens them over thousands of years, until the cracks become tunnels large enough for streams to flow through. Most caves are therefore found where limestone lies close to the surface and rainfall is plentiful.\n\nOnce the water table drops, the passages fill with air, and a second stage of cave building begins. Water still drips from the ceiling, but now it deposits minerals instead of removing them. Each drop leaves behind a tiny ring of calcite, and over centuries these rings build icicle-shaped stalactites that hang from the roof. Stalagmites, which form where the drops land, rise from the floor to meet them. Sometimes the two grow together into a single column.\n\nThe growth of these formations is extremely slow, typically about one centimeter in a hundred years, and it depends on the climate above the cave. In wet years the drops are more numerous and the rings are thicker. For this reason, scientists can cut a stalagmite open and read its layers much as one reads the rings of a tree, using them as a record of past rainfall.\n\nThis slow growth is also why guides ask visitors not to touch the formations. The oil from a single hand can stop calcite from collecting on a spot that took a lifetime to grow, and such damage cannot be repaired.",
+      "questions": [
+        {
+          "question_type": "main_idea",
+          "prompt": "What is the passage mainly about?",
+          "options": {
+            "A": "Why caves are dangerous places for visitors",
+            "B": "How rainwater is cleaned as it passes through rock",
+            "C": "How limestone caves form and what their formations reveal",
+            "D": "Which methods engineers use to protect underground streams"
+          },
+          "answer_key": "C",
+          "explanation": "The passage explains how rain forms caves, how cave formations grow, and how their layers record rainfall."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 1, how does rain become acidic?",
+          "options": {
+            "A": "It absorbs carbon dioxide from the air and soil.",
+            "B": "It dissolves the calcium carbonate in limestone.",
+            "C": "It passes through the shells of sea creatures.",
+            "D": "It collects minerals as it drips from cave roofs."
+          },
+          "answer_key": "A",
+          "explanation": "Paragraph 1 says rain absorbs carbon dioxide and becomes a weak acid. Dissolving limestone happens later."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"plentiful\" in paragraph 2 is closest in meaning to",
+          "options": {
+            "A": "occasional",
+            "B": "welcome",
+            "C": "predictable",
+            "D": "abundant"
+          },
+          "answer_key": "D",
+          "explanation": "\"Plentiful\" rainfall means a large amount of rain, which is what \"abundant\" means."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 2, where are most caves found?",
+          "options": {
+            "A": "Where limestone is near the surface and rain is heavy",
+            "B": "Where streams have already dried up and left empty tunnels",
+            "C": "Where the soil contains very little carbon dioxide",
+            "D": "Where limestone lies far below the ground"
+          },
+          "answer_key": "A",
+          "explanation": "The paragraph ends by saying that caves are found where limestone lies close to the surface and rainfall is plentiful."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"deposits\" in paragraph 3 is closest in meaning to",
+          "options": {
+            "A": "leaves behind",
+            "B": "carries away",
+            "C": "slowly heats",
+            "D": "carefully measures"
+          },
+          "answer_key": "A",
+          "explanation": "The water \"deposits minerals instead of removing them\", so it leaves minerals behind."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"them\" in paragraph 3 refers to",
+          "options": {
+            "A": "the drops",
+            "B": "passages",
+            "C": "stalactites",
+            "D": "the falling drops of water"
+          },
+          "answer_key": "C",
+          "explanation": "Stalagmites rise from the floor to meet the stalactites that hang from the roof."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"it\" in paragraph 4 refers to",
+          "options": {
+            "A": "the growth of the formations",
+            "B": "one centimeter",
+            "C": "the cave itself",
+            "D": "a stalagmite"
+          },
+          "answer_key": "A",
+          "explanation": "In \"it depends on the climate\", \"it\" stands for the growth of the formations, the subject of the sentence."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 4, why can scientists read a stalagmite like the rings of a tree?",
+          "options": {
+            "A": "Each layer is added in exactly one year.",
+            "B": "The layers become thicker as the cave ages.",
+            "C": "Stalagmites grow faster in dry weather.",
+            "D": "Its layers show how much rain fell in different years."
+          },
+          "answer_key": "D",
+          "explanation": "In wet years the rings are thicker, so the layers record past rainfall. The passage does not say that each layer equals one year."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What can be inferred about a stalagmite that is one meter tall?",
+          "options": {
+            "A": "It formed during a single wet period.",
+            "B": "It grew more quickly than a stalactite.",
+            "C": "It took thousands of years to grow.",
+            "D": "It stopped growing centuries ago."
+          },
+          "answer_key": "C",
+          "explanation": "At about one centimeter every hundred years, a stalagmite one meter tall would need about ten thousand years."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What does the author imply about touching cave formations?",
+          "options": {
+            "A": "It is permitted only for trained cave guides.",
+            "B": "Even brief contact can cause lasting harm.",
+            "C": "It makes the formations grow faster.",
+            "D": "It matters only for very old formations."
+          },
+          "answer_key": "B",
+          "explanation": "The author says the oil from a single hand can stop calcite from collecting and that the damage cannot be repaired."
+        }
+      ]
+    },
+    {
+      "kind": "passage",
+      "title": "How Honeybees Share Directions",
+      "passage": "Honeybees live in colonies of tens of thousands, and no single bee is in charge. Yet when a colony needs a new source of food, it somehow gathers enough workers at the right place within hours. For a long time, no one could explain how a forager that discovers a field of flowers shares that information with its sisters in the dark, crowded hive.\n\nThe answer began to emerge when researchers noticed that returning foragers perform a pattern of movements, which they named the waggle dance, on the vertical surface of the honeycomb. The dancer walks in a straight line while shaking her body from side to side, then circles back to the starting point and repeats the figure again and again.\n\nThe dance contains two pieces of information. The angle of the straight run, measured from the vertical, indicates the direction of the food in relation to the sun. If the bee runs straight upward, the flowers lie toward the sun; if she runs thirty degrees to the right of upward, the flowers lie thirty degrees to the right of the sun. The length of the waggling run signals distance, with longer runs meaning more distant flowers.\n\nOther bees follow the dancer closely, touching her with their antennae. They also smell the scent of the flowers on her body, so they know what to look for as well as where to go. In one experiment, researchers built a mechanical bee that imitated the dance, and foragers that followed it were able to find a chosen spot.\n\nThe dance is not always repeated with the same enthusiasm. When a food source is poor, a dancer performs only a few circuits, and few bees are recruited. Rich sources produce vigorous dancing, so the colony naturally shifts its effort toward the best flowers without any single bee making a decision for the group. In this way, the hive behaves like a single organism that weighs its options.",
+      "questions": [
+        {
+          "question_type": "main_idea",
+          "prompt": "What is the passage mainly about?",
+          "options": {
+            "A": "Why honeybee colonies do not need a leader",
+            "B": "How honeybees build and defend their hive",
+            "C": "How researchers train bees to find flowers",
+            "D": "How honeybees use a dance to share information about food"
+          },
+          "answer_key": "D",
+          "explanation": "The passage centers on the waggle dance and what it tells other bees. The lack of a leader is only background."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 1, what puzzled researchers for a long time?",
+          "options": {
+            "A": "How colonies of tens of thousands of bees manage to stay alive",
+            "B": "Why bees return to the hive in the dark",
+            "C": "How a forager passes news of food to others inside the hive",
+            "D": "How a bee finds a field of flowers by itself"
+          },
+          "answer_key": "C",
+          "explanation": "Paragraph 1 says no one could explain how a forager shares information in the dark, crowded hive."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"emerge\" in paragraph 2 is closest in meaning to",
+          "options": {
+            "A": "appear gradually",
+            "B": "be repeated",
+            "C": "be questioned",
+            "D": "slowly fade away"
+          },
+          "answer_key": "A",
+          "explanation": "\"Began to emerge\" means the answer started to become clear over time."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"which\" in paragraph 2 refers to",
+          "options": {
+            "A": "returning foragers",
+            "B": "the honeycomb",
+            "C": "a pattern of movements",
+            "D": "the vertical surface"
+          },
+          "answer_key": "C",
+          "explanation": "The pattern of movements is what the researchers named the waggle dance."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 3, what does the length of the waggling run show?",
+          "options": {
+            "A": "Which direction the sun is in",
+            "B": "How far away the flowers are",
+            "C": "How sweet the nectar is",
+            "D": "How many bees should follow"
+          },
+          "answer_key": "B",
+          "explanation": "The paragraph says longer runs mean more distant flowers. Direction is shown by the angle of the run."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"They\" in paragraph 4 refers to",
+          "options": {
+            "A": "the antennae",
+            "B": "other bees",
+            "C": "researchers",
+            "D": "the flowers"
+          },
+          "answer_key": "B",
+          "explanation": "\"They also smell the scent\" continues the description of how other bees follow the dancer."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 4, how do other bees learn which flowers to look for?",
+          "options": {
+            "A": "They read the angle of the dancer's run.",
+            "B": "They watch a mechanical bee demonstrate.",
+            "C": "They taste nectar the dancer has brought.",
+            "D": "They smell the scent on the dancer's body."
+          },
+          "answer_key": "D",
+          "explanation": "The paragraph says they smell the scent of the flowers on her body. The angle of the run gives direction, not the kind of flower."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"vigorous\" in paragraph 5 is closest in meaning to",
+          "options": {
+            "A": "surprising",
+            "B": "careful",
+            "C": "brief",
+            "D": "energetic"
+          },
+          "answer_key": "D",
+          "explanation": "Rich sources produce lively dancing, and \"vigorous\" means full of energy."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What does the experiment with the mechanical bee suggest?",
+          "options": {
+            "A": "Real bees would be unnecessary for a colony to survive and thrive.",
+            "B": "Foragers prefer machines to other dancers.",
+            "C": "The dance alone carries enough information to guide foragers.",
+            "D": "Mechanical bees find flowers better than real ones."
+          },
+          "answer_key": "C",
+          "explanation": "Foragers found the chosen spot by following the model, so the dance itself contains what they need to know."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What can be inferred about the colony's choice of flowers?",
+          "options": {
+            "A": "It is made by the oldest forager in the hive.",
+            "B": "It depends on how many bees stay inside the hive.",
+            "C": "It results from many dances rather than one bee's decision.",
+            "D": "It is controlled by the strongest dancer."
+          },
+          "answer_key": "C",
+          "explanation": "Rich sources attract more dancing \"without any single bee making a decision for the group\"."
+        }
+      ]
+    },
+    {
+      "kind": "passage",
+      "title": "How Railways Changed Daily Life",
+      "passage": "Before the railway arrived, most towns in the region lived by their own clocks. Noon was whenever the sun stood highest overhead, so a town fifty kilometers to the east set its clocks several minutes ahead of its neighbor in the west. For people who traveled by horse and wagon, the difference hardly mattered.\n\nThe first rail lines made it matter. A train that left one station at a posted hour had to arrive at another station whose clocks disagreed. Timetables became confusing, and accidents occurred when two trains were scheduled on the same track according to different local times. Railway companies responded by adopting a single standard time for all their stations, usually the time kept at the company's headquarters.\n\nTowns that lay on the new lines changed quickly. Farmers who once sold their produce only in the nearest market could now ship milk, grain, and livestock to cities a hundred kilometers away, often on the same day. Prices in distant markets began to move together, and merchants who failed to adapt soon lost their customers to rivals. Meanwhile, towns that the railroad bypassed often declined, because travelers and trade passed them by.\n\nPassengers changed too. Cheap tickets allowed ordinary workers to visit relatives or take a day trip to the coast, which earlier generations could rarely afford. Newspapers carried to remote villages by the morning train shortened the delay between an event and the news of it from days to hours. Letters traveled faster as well, so businesses that depended on the mail could plan with more confidence.\n\nBy the end of the century, the idea of a single time had spread from the railways to the rest of society. Governments eventually replaced the patchwork of local clocks with official time zones, a reform that began as a solution to the railway companies' scheduling problems but soon shaped daily life everywhere.",
+      "questions": [
+        {
+          "question_type": "main_idea",
+          "prompt": "What is the passage mainly about?",
+          "options": {
+            "A": "Why horse transport lasted longer in some regions",
+            "B": "How railways reshaped the keeping of time and everyday life",
+            "C": "How train timetables were first printed",
+            "D": "What caused the most serious early rail accidents"
+          },
+          "answer_key": "B",
+          "explanation": "The passage covers standard time, trade, travel and news, all of which were changed by the railways."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 1, why did differences in local time hardly matter before the railway?",
+          "options": {
+            "A": "People traveled slowly, by horse and wagon.",
+            "B": "Every town used the same church clock.",
+            "C": "Few people ever left their own towns.",
+            "D": "Noon was announced across the whole region."
+          },
+          "answer_key": "A",
+          "explanation": "The paragraph says that for people traveling by horse and wagon, a few minutes of difference hardly mattered."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 2, what caused accidents on early rail lines?",
+          "options": {
+            "A": "Stations were built too close together along the lines.",
+            "B": "Companies refused to publish timetables.",
+            "C": "Drivers could not read the posted hours.",
+            "D": "Trains were scheduled using clocks that disagreed."
+          },
+          "answer_key": "D",
+          "explanation": "Accidents occurred when two trains were scheduled on the same track according to different local times."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"their\" in paragraph 2 refers to",
+          "options": {
+            "A": "stations",
+            "B": "railway companies",
+            "C": "the local timetables",
+            "D": "accidents"
+          },
+          "answer_key": "B",
+          "explanation": "\"Their stations\" are the stations belonging to the railway companies."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"rivals\" in paragraph 3 is closest in meaning to",
+          "options": {
+            "A": "competitors",
+            "B": "partners",
+            "C": "suppliers",
+            "D": "customers"
+          },
+          "answer_key": "A",
+          "explanation": "Merchants who failed to adapt lost their customers to rivals, meaning other merchants competing with them."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 3, how did the railway change farmers' opportunities?",
+          "options": {
+            "A": "They could buy cheaper land near the stations.",
+            "B": "They could stop selling produce in local markets.",
+            "C": "They could sell goods in distant cities on the same day.",
+            "D": "They could set prices for every market in the region."
+          },
+          "answer_key": "C",
+          "explanation": "Farmers could ship milk, grain and livestock a hundred kilometers away, often on the same day."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"it\" in paragraph 4 refers to",
+          "options": {
+            "A": "the delay",
+            "B": "the morning train",
+            "C": "a village",
+            "D": "an event"
+          },
+          "answer_key": "D",
+          "explanation": "\"The news of it\" means the news of the event."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"patchwork\" in paragraph 5 is closest in meaning to",
+          "options": {
+            "A": "shortage",
+            "B": "agreement",
+            "C": "mixture",
+            "D": "history"
+          },
+          "answer_key": "C",
+          "explanation": "A patchwork of local clocks is a mixture of many different, uneven pieces."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What does the passage suggest about the adoption of official time zones?",
+          "options": {
+            "A": "Governments created them before railways existed.",
+            "B": "The scheduling needs of railways led to a national reform.",
+            "C": "Railway companies strongly opposed them from the very beginning.",
+            "D": "They were used only in the largest cities."
+          },
+          "answer_key": "B",
+          "explanation": "The last paragraph says the reform began as a solution to the railway companies' scheduling problems."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What does the passage suggest about towns that the railroad bypassed?",
+          "options": {
+            "A": "Their residents preferred to travel by horse.",
+            "B": "They kept the most accurate clocks.",
+            "C": "Their economies depended on being near busy routes.",
+            "D": "They grew faster than towns with stations."
+          },
+          "answer_key": "C",
+          "explanation": "Because travelers and trade passed them by, such towns often declined, which shows they relied on trade routes."
+        }
+      ]
+    },
+    {
+      "kind": "passage",
+      "title": "How Cooperative Businesses Work",
+      "passage": "A cooperative is a business that is owned and run by the people who use it, rather than by outside investors. Members may be shoppers, farmers, workers, or borrowers, but in each case they share ownership, and each member typically has one vote regardless of how much money he or she has put in.\n\nThe idea took practical form in the nineteenth century, when groups of factory workers in several industrial towns pooled their small savings to open shops. At the time, many workers bought goods on credit from company stores that charged high prices and sometimes sold impure food. The cooperative shops offered honest weights and fair prices, and they divided any surplus among members in proportion to their purchases.\n\nFarm cooperatives follow a similar logic. A single farmer who sells milk alone has little power to bargain with a large buyer, but a hundred farmers who sell together can negotiate better prices. By sharing the cost of equipment, such as refrigerated tanks and delivery trucks, members also reduce expenses that none of them could afford individually.\n\nCooperatives face distinctive challenges. Because decisions are made by many members, cooperatives can be slow to act in a rapidly changing market. Raising capital is also harder: outside investors have little reason to supply money if they cannot gain control of the business or share in unlimited profits. Many cooperatives therefore rely on member contributions and modest loans, and competing companies often grow faster.\n\nDespite these limits, cooperatives have proved remarkably durable. Some studies suggest that they are less likely to fail in their early years than conventional start-ups, perhaps because their members are also their customers and therefore have a reason to stay loyal. A business that serves its owners well does not need to spend heavily to win their custom.",
+      "questions": [
+        {
+          "question_type": "main_idea",
+          "prompt": "What is the passage mainly about?",
+          "options": {
+            "A": "How cooperative businesses work and what challenges they face",
+            "B": "Why company stores charged high prices to workers",
+            "C": "How farmers choose the best equipment for their fields each season",
+            "D": "When investors should buy shares in a business"
+          },
+          "answer_key": "A",
+          "explanation": "The passage defines cooperatives, gives their history and examples, and then discusses their difficulties and strengths."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 1, how are votes assigned in a typical cooperative?",
+          "options": {
+            "A": "Votes depend on the money invested.",
+            "B": "Only workers are allowed to vote.",
+            "C": "Outside investors cast the deciding votes.",
+            "D": "Each member has a single vote."
+          },
+          "answer_key": "D",
+          "explanation": "Each member typically has one vote regardless of how much money he or she has put in."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"pooled\" in paragraph 2 is closest in meaning to",
+          "options": {
+            "A": "hid",
+            "B": "combined",
+            "C": "lent",
+            "D": "counted"
+          },
+          "answer_key": "B",
+          "explanation": "Workers pooled their small savings, which means they put their money together."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 3, how do farm cooperatives help their members?",
+          "options": {
+            "A": "By letting them bargain together and share equipment costs",
+            "B": "By buying the farms of members who cannot pay",
+            "C": "By providing members with free milk deliveries",
+            "D": "By setting one price for all milk in the country"
+          },
+          "answer_key": "A",
+          "explanation": "Selling together gives members bargaining power, and sharing the cost of equipment reduces their expenses."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"them\" in paragraph 3 refers to",
+          "options": {
+            "A": "buyers",
+            "B": "expenses",
+            "C": "members",
+            "D": "trucks"
+          },
+          "answer_key": "C",
+          "explanation": "\"None of them could afford individually\" means none of the members could afford the expenses alone."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 4, why is it hard for cooperatives to raise capital?",
+          "options": {
+            "A": "Outside investors cannot gain control or unlimited profits.",
+            "B": "Members refuse to contribute any more money to the business.",
+            "C": "Banks never lend to member-owned businesses.",
+            "D": "Cooperatives may not sell shares to members."
+          },
+          "answer_key": "A",
+          "explanation": "Investors have little reason to supply money if they cannot gain control of the business or share in unlimited profits."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"they\" in paragraph 4 refers to",
+          "options": {
+            "A": "cooperatives",
+            "B": "members",
+            "C": "outside investors",
+            "D": "loans"
+          },
+          "answer_key": "C",
+          "explanation": "\"If they cannot gain control of the business\" describes the outside investors who might supply money."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"durable\" in paragraph 5 is closest in meaning to",
+          "options": {
+            "A": "profitable",
+            "B": "long-lasting",
+            "C": "unremarkable",
+            "D": "expensive"
+          },
+          "answer_key": "B",
+          "explanation": "\"Durable\" means able to last, which fits the claim that cooperatives rarely fail early."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What can be inferred about cooperatives in rapidly changing markets?",
+          "options": {
+            "A": "They are always more profitable than rivals.",
+            "B": "They avoid change by refusing outside advice.",
+            "C": "Shared decision-making may put them at a disadvantage.",
+            "D": "Their members usually leave during rapid change."
+          },
+          "answer_key": "C",
+          "explanation": "Paragraph 4 says decisions made by many members can be slow when the market is changing quickly."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What does the passage imply about the loyalty of cooperative members?",
+          "options": {
+            "A": "Members rarely buy from their own cooperative.",
+            "B": "Members who are also customers tend to keep supporting the business.",
+            "C": "Loyalty matters little to a cooperative's success.",
+            "D": "Loyal members always vote for higher prices."
+          },
+          "answer_key": "B",
+          "explanation": "The author suggests that members stay loyal because they are both owners and customers."
+        }
+      ]
+    },
+    {
+      "kind": "passage",
+      "title": "Why Sounds Change",
+      "passage": "Anyone who has read an old poem aloud has probably noticed that words that once rhymed no longer do. The reason is that the sounds of a language are never fixed. Over generations, pronunciation shifts gradually, and these shifts follow patterns that linguists can describe with surprising precision. Even within a single lifetime, an attentive listener can notice younger speakers pronouncing certain words differently.\n\nOne common pattern is assimilation, in which a sound becomes more like the one next to it. The Latin word for \"eight,\" octo, became otto in Italian, because the first consonant took on the quality of the one that followed. Speakers did not decide to make this change; it arose because pronouncing two similar consonants together takes less effort than pronouncing two different ones.\n\nAnother pattern is the loss of sounds at the ends of words. English once pronounced the final \"e\" in many words, so \"name\" had two syllables. Over the centuries that sound faded, though the spelling remained. This is one reason English spelling often seems to disagree with pronunciation: spelling changes slowly, because printing and schooling help to fix it, while speech keeps changing.\n\nWhy do sound changes spread? Linguists believe that small differences in pronunciation first appear among a few speakers who are tired, hurried, or simply imitating an admired person. If a younger generation hears the new form often enough, they adopt it, and the old form becomes rare. Importantly, almost no one in this process notices a change taking place; each generation believes that it speaks the same way as its parents.\n\nBecause the changes are regular, scholars can work backward from related languages to reconstruct words that no one has ever written down. By comparing words across languages, they can estimate how a word was pronounced thousands of years ago. Much of what is known about ancient speech comes from this kind of detective work.",
+      "questions": [
+        {
+          "question_type": "main_idea",
+          "prompt": "What is the passage mainly about?",
+          "options": {
+            "A": "Why English spelling should be reformed",
+            "B": "How poems of earlier centuries were composed and passed down",
+            "C": "Which languages are the oldest in the world",
+            "D": "How and why the sounds of languages change over time"
+          },
+          "answer_key": "D",
+          "explanation": "The passage describes patterns of sound change, how they spread, and how scholars use them to study the past."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 2, why did octo become otto?",
+          "options": {
+            "A": "Italian speakers wished to shorten every word.",
+            "B": "Two similar consonants are easier to say together.",
+            "C": "Printing made the older spelling impossible.",
+            "D": "Teachers corrected the Latin pronunciation."
+          },
+          "answer_key": "B",
+          "explanation": "The paragraph says pronouncing two similar consonants together takes less effort than pronouncing two different ones."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"it\" in paragraph 2 refers to",
+          "options": {
+            "A": "the word",
+            "B": "the consonant",
+            "C": "the change",
+            "D": "the language"
+          },
+          "answer_key": "C",
+          "explanation": "\"It arose because...\" refers back to \"this change\" from octo to otto."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 3, why does English spelling often seem to disagree with pronunciation?",
+          "options": {
+            "A": "Printing machines introduced many spelling mistakes.",
+            "B": "Speakers refuse to learn the written forms.",
+            "C": "Spelling changes more slowly than speech does.",
+            "D": "Schools teach different pronunciations."
+          },
+          "answer_key": "C",
+          "explanation": "Spelling is held in place by printing and schooling, while speech keeps changing."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"precision\" in paragraph 1 is closest in meaning to",
+          "options": {
+            "A": "speed",
+            "B": "accuracy",
+            "C": "humor",
+            "D": "difficulty"
+          },
+          "answer_key": "B",
+          "explanation": "Describing patterns with surprising precision means describing them very accurately."
+        },
+        {
+          "question_type": "detail",
+          "prompt": "According to paragraph 4, how do new pronunciations spread?",
+          "options": {
+            "A": "Younger speakers adopt forms they hear often.",
+            "B": "Teachers introduce them in school.",
+            "C": "Poets adopt them to create new rhymes.",
+            "D": "Older speakers deliberately copy them in conversation."
+          },
+          "answer_key": "A",
+          "explanation": "If a younger generation hears the new form often enough, they adopt it."
+        },
+        {
+          "question_type": "reference",
+          "prompt": "The word \"they\" in paragraph 4 refers to",
+          "options": {
+            "A": "a few speakers",
+            "B": "a younger generation",
+            "C": "linguists",
+            "D": "parents"
+          },
+          "answer_key": "B",
+          "explanation": "\"They adopt it\" follows \"a younger generation hears the new form often enough\"."
+        },
+        {
+          "question_type": "vocabulary",
+          "prompt": "The word \"imitating\" in paragraph 4 is closest in meaning to",
+          "options": {
+            "A": "criticizing",
+            "B": "ignoring",
+            "C": "teaching",
+            "D": "copying"
+          },
+          "answer_key": "D",
+          "explanation": "Imitating an admired person means copying the way that person speaks."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What does the passage suggest about reading old poetry aloud?",
+          "options": {
+            "A": "Old poems were written without any rhyme.",
+            "B": "Modern pronunciation can hide rhymes the poet intended.",
+            "C": "Poets chose their words for spelling alone.",
+            "D": "Readers should avoid reading old poems aloud."
+          },
+          "answer_key": "B",
+          "explanation": "Paragraph 1 says words that once rhymed no longer do, so a modern reader can miss the original rhymes."
+        },
+        {
+          "question_type": "inference",
+          "prompt": "What can be inferred about the written record of ancient languages?",
+          "options": {
+            "A": "Scholars rarely compare languages.",
+            "B": "Written forms always match pronunciation.",
+            "C": "Ancient languages were all pronounced alike.",
+            "D": "Not every ancient word survives in writing."
+          },
+          "answer_key": "D",
+          "explanation": "Scholars reconstruct words \"that no one has ever written down\", which shows that some words are missing from the record."
+        }
+      ]
+    }
+  ]
+}
