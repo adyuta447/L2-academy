@@ -1,8 +1,7 @@
-// Command migrate applies the versioned SQL migrations: up | down | status.
+// Command migrate creates or updates the tables from the GORM models. The API does the same when it starts.
 package main
 
 import (
-	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -10,24 +9,22 @@ import (
 
 	"github.com/l2-academy/backend/internal/config"
 	"github.com/l2-academy/backend/internal/database"
-	"github.com/pressly/goose/v3"
 )
 
-const usage = "usage: migrate up | down | status"
-
 func main() {
-	if len(os.Args) != 2 || (os.Args[1] != "up" && os.Args[1] != "down" && os.Args[1] != "status") {
-		fmt.Fprintln(os.Stderr, usage)
+	// AutoMigrate only goes forward: refuse "down" and friends instead of silently migrating up.
+	if len(os.Args) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: migrate (no arguments)")
 		os.Exit(2)
 	}
 
-	if err := run(context.Background(), os.Args[1]); err != nil {
+	if err := run(); err != nil {
 		slog.Error("migrate failed", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, command string) error {
+func run() error {
 	time.Local = time.UTC
 
 	cfg, err := config.Load()
@@ -35,35 +32,16 @@ func run(ctx context.Context, command string) error {
 		return err
 	}
 
-	gdb, err := database.Connect(cfg.DatabaseURL)
+	db, err := database.Connect(cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
 
-	db, err := gdb.DB()
+	sqlDB, err := db.DB()
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+	defer sqlDB.Close()
 
-	p, err := database.NewMigrator(db)
-	if err != nil {
-		return err
-	}
-
-	switch command {
-	case "up":
-		_, err = p.Up(ctx)
-	case "down":
-		_, err = p.Down(ctx)
-	case "status":
-		var all []*goose.MigrationStatus
-		if all, err = p.Status(ctx); err == nil {
-			for _, s := range all {
-				fmt.Printf("%05d  %-8s  %s\n", s.Source.Version, s.State, s.Source.Path)
-			}
-		}
-	}
-
-	return err
+	return database.Migrate(db)
 }

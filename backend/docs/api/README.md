@@ -8,13 +8,27 @@ This is **not** an official ETS product.
 ```bash
 cp .env.example .env            # optional, every setting has a development default
 docker compose up -d postgres   # or use any PostgreSQL 17 reachable through DATABASE_URL
-go run ./cmd/migrate up         # apply the versioned SQL migrations
+go run ./cmd/migrate            # create or update the schema (GORM AutoMigrate); the API also does this on start
 go run ./cmd/seed               # development accounts and content (safe to repeat)
-go run ./cmd/api                # refuses to start while migrations are pending
+go run ./cmd/api
 ```
 
-`go run ./cmd/migrate status` lists applied and pending migrations; `down` reverts exactly one.
-**`down` drops tables.** Run it only against a database you can lose.
+The schema is declared by the GORM tags in `internal/models`. AutoMigrate adds what is missing and never drops a
+column or table, so removing a field from a model leaves its column behind until you drop it by hand.
+
+Settings come from the environment, or from `.env` (read with Viper; the environment wins). Single-quote values that
+contain `$` or `#`.
+
+## Code layout
+
+`internal/controllers` (HTTP) → `internal/services` (business rules, transactions) → `internal/repositories`
+(every database operation) → `internal/models`.
+
+## Attempt routes
+
+A sitting lives under `/api/tryout_toefl_itp/:token` (`/answer`, `/next-section`, `/finish`, `/events`,
+`/stimuli/:stimulus/audio`). These were `/api/exams/...` before; clients must update. The `redirect` values the API
+returns (`/tryout/exam/{token}`, `/tryout/result/{token}`) are web page paths and did not change.
 
 ## Development accounts
 

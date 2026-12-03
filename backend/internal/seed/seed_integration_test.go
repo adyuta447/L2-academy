@@ -120,7 +120,7 @@ func TestProductionSeedKeepsContentButSkipsTheDemoLearner(t *testing.T) {
 	if got := count(t, db, "questions"); got != 140 {
 		t.Errorf("questions = %d, want 140 (the practice test is content, not a demo account)", got)
 	}
-	for _, table := range []string{"users", "lesson_progress", "access_grants", "activity_days", "exam_sessions", "exam_answers"} {
+	for _, table := range []string{"users", "lesson_progress", "access_grants", "activity_days", "tryout_toefl_itp_sessions", "tryout_toefl_itp_answers"} {
 		if got := count(t, db, table); got != 0 {
 			t.Errorf("%s = %d in production, want 0", table, got)
 		}
@@ -205,7 +205,7 @@ func TestSeededQuestionsAreReadyToServe(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Positions run 1..n inside each section with no gaps, because the exam navigates by them.
+	// Positions run 1..n inside each section with no gaps, because the sitting screen navigates by them.
 	var broken int64
 	db.Raw(`SELECT count(*) FROM (
 	          SELECT section_id FROM questions GROUP BY section_id
@@ -314,15 +314,15 @@ func TestDemoAttemptIsSeededOnceAndScoredByTheRealService(t *testing.T) {
 		}
 	}
 
-	if got := count(t, db, "exam_sessions"); got != 1 {
+	if got := count(t, db, "tryout_toefl_itp_sessions"); got != 1 {
 		t.Fatalf("sessions after two runs = %d, want 1", got)
 	}
-	if got := count(t, db, "exam_answers"); got != 85 {
+	if got := count(t, db, "tryout_toefl_itp_answers"); got != 85 {
 		t.Errorf("answers = %d, want 30 + 25 + 30", got)
 	}
 
-	var s models.ExamSession
-	if err := db.Joins("JOIN users u ON u.id = exam_sessions.user_id").Where("u.email = ?", "siswa1@l2-academy.test").First(&s).Error; err != nil {
+	var s models.TryoutToeflItpSession
+	if err := db.Joins("JOIN users u ON u.id = tryout_toefl_itp_sessions.user_id").Where("u.email = ?", "siswa1@l2-academy.test").First(&s).Error; err != nil {
 		t.Fatal(err)
 	}
 	if s.Status != "completed" || *s.FinishReason != "submitted" || *s.TotalScore != 533 || *s.CefrLevel != "B1" ||
@@ -335,7 +335,7 @@ func TestDemoAttemptIsSeededOnceAndScoredByTheRealService(t *testing.T) {
 
 	// An attempt the learner already has is left alone: no second demo session on a re-seed after real use.
 	var wrong int64
-	db.Raw(`SELECT count(*) FROM exam_answers WHERE is_correct IS NOT TRUE`).Scan(&wrong)
+	db.Raw(`SELECT count(*) FROM tryout_toefl_itp_answers WHERE is_correct IS NOT TRUE`).Scan(&wrong)
 	if wrong != 0 {
 		t.Errorf("%d demo answers are not correct", wrong)
 	}

@@ -11,7 +11,9 @@ import (
 	"github.com/l2-academy/backend/internal/auth"
 	"github.com/l2-academy/backend/internal/middleware"
 	"github.com/l2-academy/backend/internal/models"
+	"github.com/l2-academy/backend/internal/repositories"
 	"github.com/l2-academy/backend/internal/seed"
+	"github.com/l2-academy/backend/internal/services"
 	"github.com/l2-academy/backend/internal/testutil"
 )
 
@@ -34,7 +36,7 @@ func TestRoleComesFromTheDatabaseNotTheToken(t *testing.T) {
 	}
 
 	r := gin.New()
-	r.GET("/admin", middleware.Authenticate(db, tokens), middleware.RequireAuth(), middleware.RequireRole(models.RoleAdmin),
+	r.GET("/admin", middleware.Authenticate(&services.AuthService{Store: repositories.New(db), Tokens: tokens}), middleware.RequireAuth(), middleware.RequireRole(models.RoleAdmin),
 		func(c *gin.Context) { c.String(http.StatusOK, "admin area") })
 
 	get := func(token string) int {

@@ -13,10 +13,11 @@ import (
 
 	"github.com/l2-academy/backend/internal/auth"
 	"github.com/l2-academy/backend/internal/config"
+	"github.com/l2-academy/backend/internal/controllers"
 	"github.com/l2-academy/backend/internal/database"
-	"github.com/l2-academy/backend/internal/handlers"
 	"github.com/l2-academy/backend/internal/mail"
 	"github.com/l2-academy/backend/internal/middleware"
+	"github.com/l2-academy/backend/internal/repositories"
 	"github.com/l2-academy/backend/internal/router"
 	"github.com/l2-academy/backend/internal/storage"
 )
@@ -50,12 +51,7 @@ func run() error {
 		return err
 	}
 
-	sqlDB, err := db.DB()
-	if err != nil {
-		return err
-	}
-
-	if err := database.CheckMigrated(context.Background(), sqlDB); err != nil {
+	if err := database.Migrate(db); err != nil {
 		return err
 	}
 
@@ -70,11 +66,11 @@ func run() error {
 	}
 	defer files.Close()
 
-	handler := &handlers.Handler{DB: db, Config: cfg, Auth: tokens, Mail: mail.New(cfg), Limits: middleware.NewLimits(), Storage: files}
+	controller := controllers.New(repositories.New(db), cfg, tokens, mail.New(cfg), middleware.NewLimits(), files)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           router.New(handler),
+		Handler:           router.New(controller),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       60 * time.Second,
 		WriteTimeout:      120 * time.Second,

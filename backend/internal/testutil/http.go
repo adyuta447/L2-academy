@@ -18,8 +18,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/l2-academy/backend/internal/auth"
 	"github.com/l2-academy/backend/internal/config"
-	"github.com/l2-academy/backend/internal/handlers"
+	"github.com/l2-academy/backend/internal/controllers"
 	"github.com/l2-academy/backend/internal/middleware"
+	"github.com/l2-academy/backend/internal/repositories"
 	"github.com/l2-academy/backend/internal/router"
 	"github.com/l2-academy/backend/internal/seed"
 	"github.com/l2-academy/backend/internal/storage"
@@ -98,12 +99,12 @@ func (o *Outbox) To(addr string) []Email {
 
 // App is the real router on the real test database, with seeded users, a controllable clock and captured mail.
 type App struct {
-	T       *testing.T
-	DB      *gorm.DB
-	Router  *gin.Engine
-	Handler *handlers.Handler
-	Clock   *Clock
-	Outbox  *Outbox
+	T          *testing.T
+	DB         *gorm.DB
+	Router     *gin.Engine
+	Controller *controllers.Controller
+	Clock      *Clock
+	Outbox     *Outbox
 }
 
 // NewApp resets the database, seeds the three development users and builds the router.
@@ -131,19 +132,13 @@ func NewApp(t *testing.T) *App {
 	t.Cleanup(func() { _ = files.Close() })
 
 	outbox := &Outbox{}
-	h := &handlers.Handler{
-		DB: db,
-		Config: config.Config{
-			AppEnv: "test", AppURL: TestOrigin, AllowedOrigin: TestOrigin, JWTSecret: testSecret,
-			TrustedProxies: []string{"127.0.0.1"}, UploadDir: t.TempDir(), Location: time.UTC,
-		},
-		Auth:    tokens.WithClock(clock.Now),
-		Mail:    outbox,
-		Limits:  middleware.NewLimits(),
-		Storage: files,
+	cfg := config.Config{
+		AppEnv: "test", AppURL: TestOrigin, AllowedOrigin: TestOrigin, JWTSecret: testSecret,
+		TrustedProxies: []string{"127.0.0.1"}, UploadDir: t.TempDir(), Location: time.UTC,
 	}
+	ct := controllers.New(repositories.New(db), cfg, tokens.WithClock(clock.Now), outbox, middleware.NewLimits(), files)
 
-	return &App{T: t, DB: db, Router: router.New(h), Handler: h, Clock: clock, Outbox: outbox}
+	return &App{T: t, DB: db, Router: router.New(ct), Controller: ct, Clock: clock, Outbox: outbox}
 }
 
 // Opt adjusts a request before it is served.

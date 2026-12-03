@@ -1,4 +1,4 @@
-// Package auth holds password hashing, JWT access tokens and refresh tokens.
+// Package auth is the pure cryptography: password hashing, access tokens and signed or random link tokens.
 package auth
 
 import "golang.org/x/crypto/bcrypt"

@@ -9,7 +9,7 @@ RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 
-# Static binaries: the runtime image needs no libc. Migrations are embedded in the migrate binary.
+# Static binaries: the runtime image needs no libc.
 ENV CGO_ENABLED=0 GOOS=linux
 RUN go build -trimpath -ldflags="-s -w" -o /out/api     ./cmd/api \
  && go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate \

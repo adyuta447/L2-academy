@@ -1,20 +1,21 @@
-// Package config reads the API settings from the environment (and an optional .env file).
+// Package config reads the API settings with Viper: the process environment, then an optional .env file.
 package config
 
 import (
-	"bufio"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/netip"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 	_ "time/tzdata" // the container image has no zoneinfo; APP_TIMEZONE must still resolve
+
+	"github.com/spf13/viper"
 )
 
 const minJWTSecretBytes = 32
@@ -47,7 +48,20 @@ func (c Config) IsProduction() bool {
 // Load reads .env (when present) and then the process environment, which wins.
 // In production it refuses weak or missing security settings.
 func Load() (Config, error) {
-	loadDotEnv(".env")
+	v := viper.New() // not the global instance: nothing may leak from one Load to the next
+	v.SetConfigFile(".env")
+	v.SetConfigType("env")
+	v.AutomaticEnv() // process variables win over the file
+	if err := v.ReadInConfig(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return Config{}, fmt.Errorf("read .env: %w", err)
+	}
+	// An empty value counts as unset.
+	env := func(key, fallback string) string {
+		if value := v.GetString(key); value != "" {
+			return value
+		}
+		return fallback
+	}
 
 	cfg := Config{
 		AppEnv:       env("APP_ENV", "local"),
@@ -149,44 +163,4 @@ func parseProxies(list string) ([]string, error) {
 	}
 
 	return proxies, nil
-}
-
-func env(key, fallback string) string {
-	if value, ok := os.LookupEnv(key); ok && value != "" {
-		return value
-	}
-
-	return fallback
-}
-
-// loadDotEnv sets KEY=VALUE lines from path without overriding variables already set.
-func loadDotEnv(path string) {
-	file, err := os.Open(path)
-	if err != nil {
-		return
-	}
-	defer file.Close()
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-
-		key, value, found := strings.Cut(line, "=")
-		if !found {
-			continue
-		}
-
-		key = strings.TrimSpace(key)
-		value = strings.Trim(strings.TrimSpace(value), `"'`)
-		if _, exists := os.LookupEnv(key); !exists {
-			_ = os.Setenv(key, value)
-		}
-	}
-
-	if err := scanner.Err(); err != nil {
-		slog.Warn("reading dotenv file", "path", path, "error", err)
-	}
 }

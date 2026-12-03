@@ -4,7 +4,6 @@
 package testutil
 
 import (
-	"context"
 	"fmt"
 	"net/url"
 	"os"
@@ -43,14 +42,14 @@ func DB(t *testing.T) *gorm.DB {
 	return shared
 }
 
-// Reset empties every table (except goose's) and restarts identities, then returns the database.
+// Reset empties every table and restarts identities, then returns the database.
 func Reset(t *testing.T) *gorm.DB {
 	t.Helper()
 
 	db := DB(t)
 
 	var tables []string
-	err := db.Raw(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'goose_db_version'`).Scan(&tables).Error
+	err := db.Raw(`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`).Scan(&tables).Error
 	if err != nil {
 		t.Fatalf("list tables: %v", err)
 	}
@@ -97,17 +96,7 @@ func open() (*gorm.DB, error) {
 		return nil, err
 	}
 
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, err
-	}
-
-	m, err := database.NewMigrator(sqlDB)
-	if err != nil {
-		return nil, err
-	}
-
-	if _, err := m.Up(context.Background()); err != nil {
+	if err := database.Migrate(db); err != nil {
 		return nil, fmt.Errorf("migrate test database: %w", err)
 	}
 

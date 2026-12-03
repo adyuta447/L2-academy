@@ -7,12 +7,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/l2-academy/backend/internal/config"
-	"github.com/l2-academy/backend/internal/handlers"
+	"github.com/l2-academy/backend/internal/controllers"
+	"github.com/l2-academy/backend/internal/services"
 )
 
 func TestNotFoundAndMethodNotAllowedAreJSend(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	r := New(&handlers.Handler{Config: config.Config{TrustedProxies: []string{"127.0.0.1"}}})
+	r := New(&controllers.Controller{Config: config.Config{TrustedProxies: []string{"127.0.0.1"}}, Services: &services.Services{}})
 
 	tests := []struct {
 		name, method, path string

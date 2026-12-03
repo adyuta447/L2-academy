@@ -48,14 +48,21 @@ func (t *Tokens) CheckVerification(userID uint, email string, expiresUnix int64,
 	return hmac.Equal(got, t.verificationMAC(userID, email, expiresUnix))
 }
 
+// HashToken is the sha256 of a refresh or reset token: the only form of it that is stored.
+func HashToken(raw string) []byte {
+	h := sha256.Sum256([]byte(raw))
+
+	return h[:]
+}
+
 // NewResetToken returns a random token for the email link and its sha256, the only thing stored.
 func NewResetToken() (raw string, hash []byte) {
 	raw = rand.Text()
 
-	return raw, hashToken(raw)
+	return raw, HashToken(raw)
 }
 
 // ResetTokenMatches compares a presented token with the stored hash in constant time.
 func ResetTokenMatches(storedHash []byte, raw string) bool {
-	return subtle.ConstantTimeCompare(storedHash, hashToken(raw)) == 1
+	return subtle.ConstantTimeCompare(storedHash, HashToken(raw)) == 1
 }

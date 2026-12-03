@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -110,5 +111,51 @@ func TestLoadRejectsBadValues(t *testing.T) {
 				t.Errorf("Load() error = %v, want mention of %s", err, tt.key)
 			}
 		})
+	}
+}
+
+// .env.example is what developers copy, so it must parse to exactly what it shows.
+func TestLoadReadsDotEnv(t *testing.T) {
+	example, err := os.ReadFile("../../.env.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clearEnv(t)
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile(".env", example, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PORT", "9999") // the process environment wins over the file
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	for name, pair := range map[string][2]string{
+		"PORT":         {cfg.Port, "9999"},
+		"DATABASE_URL": {cfg.DatabaseURL, "postgres://l2:l2secret@localhost:5432/l2_academy?sslmode=disable"},
+		"MAIL_FROM":    {cfg.MailFrom, "L2 Academy <no-reply@l2-academy.test>"},
+		"UPLOAD_DIR":   {cfg.UploadDir, "./storage/uploads"},
+		"APP_TIMEZONE": {cfg.Location.String(), "Asia/Jakarta"},
+	} {
+		if pair[0] != pair[1] {
+			t.Errorf("%s = %q, want %q", name, pair[0], pair[1])
+		}
+	}
+	if cfg.CookieSecure || len(cfg.TrustedProxies) != 2 { // an empty COOKIE_SECURE= keeps the default
+		t.Errorf("CookieSecure = %v, TrustedProxies = %v", cfg.CookieSecure, cfg.TrustedProxies)
+	}
+}
+
+func TestLoadRejectsBrokenDotEnv(t *testing.T) {
+	clearEnv(t)
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile(".env", []byte("this is not a setting\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), ".env") {
+		t.Fatalf("Load() error = %v, want a .env error", err)
 	}
 }

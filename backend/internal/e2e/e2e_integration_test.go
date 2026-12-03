@@ -134,7 +134,7 @@ func setup(t *testing.T) (*testutil.App, string) {
 	app := testutil.NewApp(t)
 	srv := httptest.NewServer(app.Router)
 	t.Cleanup(srv.Close)
-	app.DB.Exec(`DELETE FROM exam_sessions`) // the seeded demo attempt would blur the counts below
+	app.DB.Exec(`DELETE FROM tryout_toefl_itp_sessions`) // the seeded demo attempt would blur the counts below
 
 	return app, srv.URL
 }
@@ -199,7 +199,7 @@ func TestAWholeSitting(t *testing.T) {
 	c.login("siswa2@l2-academy.test")
 
 	token := c.mustCall(201, "POST", "/api/tryouts/ITP-SIM-01/start", nil).Data["token"].(string)
-	exam := "/api/exams/" + token
+	sitting := "/api/tryout_toefl_itp/" + token
 	correct := [3]int{}
 
 	answerSome := func(st map[string]any, section, right, wrong int) {
@@ -216,12 +216,12 @@ func TestAWholeSitting(t *testing.T) {
 				pick = map[string]string{"A": "B", "B": "C", "C": "D", "D": "A"}[key]
 			}
 
-			c.mustCall(200, "POST", exam+"/answer", map[string]any{"question_id": id, "answer": pick, "is_flagged": i == 0, "time_spent_seconds": 15, "current_index": i})
+			c.mustCall(200, "POST", sitting+"/answer", map[string]any{"question_id": id, "answer": pick, "is_flagged": i == 0, "time_spent_seconds": 15, "current_index": i})
 		}
 		correct[section-1] = right
 	}
 
-	st := c.mustCall(200, "GET", exam, nil).Data
+	st := c.mustCall(200, "GET", sitting, nil).Data
 	if st["session"].(map[string]any)["status"] != "in_progress" || len(st["questions"].([]any)) != 50 {
 		t.Fatalf("show = %.200s", st)
 	}
@@ -229,20 +229,20 @@ func TestAWholeSitting(t *testing.T) {
 
 	// Section 1 runs out while the student is away. The access token has expired too, so the client refreshes.
 	app.Clock.Advance(35*time.Minute + 6*time.Second)
-	st = c.mustCall(200, "GET", exam, nil).Data
+	st = c.mustCall(200, "GET", sitting, nil).Data
 	if st["session"].(map[string]any)["status"] != "section_break" || st["active_section"] != nil || len(st["questions"].([]any)) != 0 {
 		t.Fatalf("after the deadline = %v", st["session"])
 	}
 
 	// next-section 1/3: from the break into section 2. Answers sent to a locked section are not taken.
 	next := func(section any) map[string]any {
-		return c.mustCall(200, "POST", exam+"/next-section", map[string]any{"section_id": section}).Data
+		return c.mustCall(200, "POST", sitting+"/next-section", map[string]any{"section_id": section}).Data
 	}
 	section1 := st["sections"].([]any)[0].(map[string]any)["id"]
 	if n := next(section1); n["status"] != "in_progress" || n["current_section"] != 2.0 {
 		t.Fatalf("start section 2 = %v", n)
 	}
-	st = c.mustCall(200, "GET", exam, nil).Data
+	st = c.mustCall(200, "GET", sitting, nil).Data
 	answerSome(st, 2, 15, 5)
 
 	// 2/3: leave section 2 (break); 3/3: start section 3.
@@ -253,10 +253,10 @@ func TestAWholeSitting(t *testing.T) {
 	if n := next(section2); n["status"] != "in_progress" || n["current_section"] != 3.0 || n["remaining_seconds"] != 3300.0 {
 		t.Fatalf("start section 3 = %v", n)
 	}
-	st = c.mustCall(200, "GET", exam, nil).Data
+	st = c.mustCall(200, "GET", sitting, nil).Data
 	answerSome(st, 3, 30, 0)
 
-	fin := c.mustCall(200, "POST", exam+"/finish", nil).Data
+	fin := c.mustCall(200, "POST", sitting+"/finish", nil).Data
 	want := scoreOf(t, app, correct)
 	if fin["total_score"] != float64(want) || fin["redirect"] != "/tryout/result/"+token {
 		t.Fatalf("finish = %v, want total %d", fin, want)
@@ -282,7 +282,7 @@ func TestAWholeSitting(t *testing.T) {
 	if len(hist) != 1 || hist[0].(map[string]any)["token"] != token || hist[0].(map[string]any)["total_score"] != float64(want) {
 		t.Errorf("history = %v", hist)
 	}
-	if r := c.mustCall(409, "GET", exam, nil); r.Data["redirect"] != "/tryout/result/"+token {
+	if r := c.mustCall(409, "GET", sitting, nil); r.Data["redirect"] != "/tryout/result/"+token {
 		t.Errorf("show after finishing = %s", r.Raw)
 	}
 }
@@ -294,7 +294,7 @@ func TestAntiCheat(t *testing.T) {
 	c.login("siswa1@l2-academy.test")
 
 	token := c.mustCall(201, "POST", "/api/tryouts/ITP-SIM-01/start", nil).Data["token"].(string)
-	events := "/api/exams/" + token + "/events"
+	events := "/api/tryout_toefl_itp/" + token + "/events"
 
 	if r := c.mustCall(200, "POST", events, map[string]any{"type": "visibility_hidden"}); r.Data["strikes"] != 1.0 || r.Data["finished"] != false {
 		t.Errorf("first strike = %s", r.Raw)
@@ -390,9 +390,9 @@ func TestAdminBuildsAndMeasuresATest(t *testing.T) {
 
 		token := student.mustCall(201, "POST", "/api/tryouts/E2E-TEST/start", nil).Data["token"].(string)
 		if i == 0 {
-			student.mustCall(200, "POST", "/api/exams/"+token+"/answer", map[string]any{"question_id": firstID, "answer": first.AnswerKey})
+			student.mustCall(200, "POST", "/api/tryout_toefl_itp/"+token+"/answer", map[string]any{"question_id": firstID, "answer": first.AnswerKey})
 		}
-		student.mustCall(200, "POST", "/api/exams/"+token+"/finish", nil)
+		student.mustCall(200, "POST", "/api/tryout_toefl_itp/"+token+"/finish", nil)
 	}
 
 	stats := admin.mustCall(200, "GET", root+"/item-stats", nil).Data

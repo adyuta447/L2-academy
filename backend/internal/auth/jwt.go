@@ -17,7 +17,19 @@ const (
 
 	minSecretBytes = 32
 	clockLeeway    = 5 * time.Second
+
+	refreshTTL         = 7 * 24 * time.Hour
+	refreshRememberTTL = 30 * 24 * time.Hour
 )
+
+// RefreshMaxAge is the lifetime of a refresh token (and of its cookie when remember is set).
+func RefreshMaxAge(remember bool) time.Duration {
+	if remember {
+		return refreshRememberTTL
+	}
+
+	return refreshTTL
+}
 
 // Tokens issues and checks every token the API hands out. Build it once with NewTokens.
 type Tokens struct {

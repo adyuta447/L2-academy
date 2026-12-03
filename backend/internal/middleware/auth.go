@@ -1,16 +1,14 @@
 package middleware
 
 import (
-	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/l2-academy/backend/internal/auth"
 	"github.com/l2-academy/backend/internal/jsend"
 	"github.com/l2-academy/backend/internal/models"
-	"gorm.io/gorm"
+	"github.com/l2-academy/backend/internal/services"
 )
 
 // Cookie names shared by the middleware and the auth handlers.
@@ -24,10 +22,14 @@ const userKey = "currentUser"
 // Authenticate loads the user behind a valid access token (Bearer header first, then cookie).
 // It never aborts: protected routes add RequireAuth. The role always comes from the database,
 // never from the token claim, so demoting an admin takes effect immediately.
-func Authenticate(db *gorm.DB, tokens *auth.Tokens) gin.HandlerFunc {
+func Authenticate(accounts *services.AuthService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if raw := accessToken(c); raw != "" {
-			if user := loadUser(c, db, tokens, raw); user != nil {
+			user, err := accounts.UserFromAccessToken(c.Request.Context(), raw)
+			if err != nil { // a deleted user is simply anonymous; a database fault is worth a log line
+				slog.Error("authenticate: load user", "error", err)
+			}
+			if user != nil {
 				c.Set(userKey, user)
 			}
 		}
@@ -47,29 +49,6 @@ func accessToken(c *gin.Context) string {
 	}
 
 	return raw
-}
-
-func loadUser(c *gin.Context, db *gorm.DB, tokens *auth.Tokens, raw string) *models.User {
-	claims, err := tokens.ParseAccess(raw)
-	if err != nil {
-		return nil
-	}
-	id, err := claims.UserID()
-	if err != nil {
-		return nil
-	}
-
-	var user models.User
-	if err := db.WithContext(c.Request.Context()).Take(&user, id).Error; err != nil {
-		// A deleted user is simply anonymous; a database fault is worth a log line.
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			slog.Error("authenticate: load user", "user_id", id, "error", err)
-		}
-
-		return nil
-	}
-
-	return &user
 }
 
 // CurrentUser returns the authenticated user, or nil for an anonymous request.

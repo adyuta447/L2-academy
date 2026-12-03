@@ -1,4 +1,4 @@
-# API stack: PostgreSQL, one-shot migrations, and the API.
+# API stack: PostgreSQL, a one-shot GORM AutoMigrate, and the API.
 #   docker compose up -d --build                          start everything (API on :8080)
 #   docker compose --profile tools run --rm seed          development accounts and content
 #   docker compose down                                   stop (add -v to also delete the database volume)
@@ -52,7 +52,6 @@ services:
   migrate:
     <<: *build
     entrypoint: ["/app/migrate"]
-    command: ["up"]
     environment: *api-env
     depends_on:
       postgres:
