@@ -12,7 +12,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { adminMaterialsCreate, adminMockTestsCreate, adminPracticeCreate, blog, dashboard, learn, mockTest, practice, profileEdit } from '@/routes';
 import '@/styles/landing.css';
 
-const learnerNav: SideNavEntry[] = [
+export const learnerNav: SideNavEntry[] = [
     { title: 'Dashboard', href: dashboard(), sprite: chart },
     { title: 'Learn', href: learn(), sprite: book },
     { title: 'Practice', href: practice(), sprite: pencil },
