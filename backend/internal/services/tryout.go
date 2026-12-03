@@ -79,7 +79,7 @@ func (s *TryoutService) Show(ctx context.Context, userID uint, code string) (*Ca
 		return nil, nil, fmt.Errorf("load tryout: %w", err)
 	}
 
-	sections, err := s.Store.Tryouts.Sections(ctx, summary.ID)
+	sections, err := orderedSections(ctx, s.Store, summary.ID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("sections: %w", err)
 	}

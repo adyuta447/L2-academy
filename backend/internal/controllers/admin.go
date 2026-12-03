@@ -161,3 +161,70 @@ func (ct *Controller) AdminItemStats(c *gin.Context) {
 
 	jsend.Success(c, http.StatusOK, gin.H{"completed_sessions": completed, "items": items})
 }
+
+// AdminSectionOrder: PUT /api/admin/tryouts/:tryout/section-order configures the sitting order.
+func (ct *Controller) AdminSectionOrder(c *gin.Context) {
+	tryout, ok := ct.loadTryout(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		Order []string `json:"order" binding:"required,len=3"`
+	}
+	if !bindJSON(c, &req) {
+		return
+	}
+
+	if err := ct.Services.Admin.SetSectionOrder(c.Request.Context(), tryout, req.Order); err != nil {
+		fail(c, "admin section order", err)
+		return
+	}
+
+	jsend.Success(c, http.StatusOK, gin.H{"order": req.Order})
+}
+
+// AdminTryoutDuplicate: POST /api/admin/tryouts/:tryout/duplicate copies a package into a new inactive one.
+func (ct *Controller) AdminTryoutDuplicate(c *gin.Context) {
+	tryout, ok := ct.loadTryout(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		Code string `json:"code" binding:"required,max=16"`
+	}
+	if !bindJSON(c, &req) {
+		return
+	}
+
+	copied, err := ct.Services.Admin.DuplicateTryout(c.Request.Context(), tryout, req.Code)
+	if err != nil {
+		fail(c, "admin tryout duplicate", err)
+		return
+	}
+
+	jsend.Success(c, http.StatusCreated, gin.H{"tryout": gin.H{"id": copied.ID, "code": copied.Code, "title": copied.Title}})
+}
+
+// AdminAttemptEvents: GET /api/admin/tryouts/:tryout/participants/:token/events lists the signals for review.
+func (ct *Controller) AdminAttemptEvents(c *gin.Context) {
+	tryout, ok := ct.loadTryout(c)
+	if !ok {
+		return
+	}
+
+	events, err := ct.Services.Admin.AttemptEvents(c.Request.Context(), tryout.ID, c.Param("token"))
+	if err != nil {
+		fail(c, "admin attempt events", err)
+		return
+	}
+
+	views := make([]gin.H, len(events))
+	for i, e := range events {
+		views[i] = gin.H{
+			"type": e.Type, "section": e.Section, "stimulus_id": e.StimulusID, "is_strike": e.IsStrike,
+			"meta": e.Meta, "created_at": timeStringPtr(&e.CreatedAt),
+		}
+	}
+
+	jsend.Success(c, http.StatusOK, gin.H{"events": views})
+}

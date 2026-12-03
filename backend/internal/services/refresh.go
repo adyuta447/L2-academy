@@ -20,16 +20,12 @@ var ErrInvalidRefresh = errors.New("invalid refresh token")
 
 // Rotation is the outcome of a successful RotateRefresh.
 type Rotation struct {
-	UserID   uint
-	Remember bool
+	UserID    uint
+	SessionID string
+	Remember  bool
 	// Refresh is the replacement token. It is empty when the presented token was rotated moments ago:
 	// the caller then only gets a new access token, and the browser already holds the newer refresh token.
 	Refresh string
-}
-
-// IssueRefresh stores a new refresh token, starting a new family, and returns its raw value.
-func (s *AuthService) IssueRefresh(ctx context.Context, userID uint, remember bool) (string, error) {
-	return s.issueRefresh(ctx, s.Store, userID, remember, nil)
 }
 
 func (s *AuthService) issueRefresh(ctx context.Context, store *repositories.Store, userID uint, remember bool, familyID *string) (string, error) {
@@ -76,9 +72,20 @@ func (s *AuthService) RotateRefresh(ctx context.Context, raw string) (Rotation, 
 			return ErrInvalidRefresh
 		}
 
+		user, err := tx.Users.Find(ctx, cur.UserID)
+		if errors.Is(err, repositories.ErrNotFound) {
+			return ErrInvalidRefresh
+		}
+		if err != nil {
+			return fmt.Errorf("load user: %w", err)
+		}
+		if user.SessionID == nil || *user.SessionID != cur.FamilyID { // a newer login replaced this one
+			return ErrInvalidRefresh
+		}
+
 		if cur.RotatedAt != nil {
 			if now.Sub(*cur.RotatedAt) <= RefreshGrace {
-				out = Rotation{UserID: cur.UserID, Remember: cur.Remember}
+				out = Rotation{UserID: cur.UserID, SessionID: cur.FamilyID, Remember: cur.Remember}
 
 				return nil
 			}
@@ -101,7 +108,7 @@ func (s *AuthService) RotateRefresh(ctx context.Context, raw string) (Rotation, 
 		if err != nil {
 			return err
 		}
-		out = Rotation{UserID: cur.UserID, Remember: cur.Remember, Refresh: next}
+		out = Rotation{UserID: cur.UserID, SessionID: cur.FamilyID, Remember: cur.Remember, Refresh: next}
 
 		return nil
 	})
@@ -133,7 +140,7 @@ func (s *AuthService) Refresh(ctx context.Context, raw string) (*Session, error)
 		return nil, fmt.Errorf("load user: %w", err)
 	}
 
-	access, expiresAt, err := s.Tokens.IssueAccess(user)
+	access, expiresAt, err := s.Tokens.IssueAccess(user, rotation.SessionID)
 	if err != nil {
 		return nil, fmt.Errorf("issue access token: %w", err)
 	}
@@ -141,7 +148,7 @@ func (s *AuthService) Refresh(ctx context.Context, raw string) (*Session, error)
 	return &Session{User: user, Access: access, ExpiresAt: expiresAt, Refresh: rotation.Refresh, Remember: rotation.Remember}, nil
 }
 
-// Logout revokes every token in the family of raw. An unknown token is a no-op, so logout stays idempotent.
+// Logout ends the sign-in raw belongs to. An unknown token is a no-op, so logout stays idempotent.
 func (s *AuthService) Logout(ctx context.Context, raw string) error {
 	cur, err := s.Store.Tokens.FindRefresh(ctx, auth.HashToken(raw))
 	if errors.Is(err, repositories.ErrNotFound) {
@@ -151,8 +158,16 @@ func (s *AuthService) Logout(ctx context.Context, raw string) error {
 		return fmt.Errorf("find refresh token: %w", err)
 	}
 
-	if err := s.Store.Tokens.RevokeFamily(ctx, cur.FamilyID, s.Tokens.Now()); err != nil {
+	return s.EndSession(ctx, cur.UserID, cur.FamilyID)
+}
+
+// EndSession revokes one sign-in: its refresh tokens and its access tokens.
+func (s *AuthService) EndSession(ctx context.Context, userID uint, sessionID string) error {
+	if err := s.Store.Tokens.RevokeFamily(ctx, sessionID, s.Tokens.Now()); err != nil {
 		return fmt.Errorf("revoke refresh family: %w", err)
+	}
+	if err := s.Store.Users.EndSession(ctx, userID, sessionID); err != nil {
+		return fmt.Errorf("end session: %w", err)
 	}
 
 	return nil
@@ -165,9 +180,13 @@ func (s *AuthService) rememberOf(ctx context.Context, raw string) bool {
 	return err == nil && cur.Remember
 }
 
-func (s *AuthService) revokeAll(ctx context.Context, store *repositories.Store, userID uint) error {
+// endSessions signs the account out everywhere.
+func (s *AuthService) endSessions(ctx context.Context, store *repositories.Store, userID uint) error {
 	if err := store.Tokens.RevokeAllForUser(ctx, userID, s.Tokens.Now()); err != nil {
 		return fmt.Errorf("revoke user refresh tokens: %w", err)
+	}
+	if err := store.Users.SetSession(ctx, userID, nil); err != nil {
+		return fmt.Errorf("clear session: %w", err)
 	}
 
 	return nil

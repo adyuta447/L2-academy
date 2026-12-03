@@ -2,6 +2,7 @@
 package seed
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"time"
@@ -45,6 +46,11 @@ func Run(ctx context.Context, db *gorm.DB, opts Options) error {
 		if err := ensurePlaceholderAudio(opts.Storage); err != nil {
 			return fmt.Errorf("seed placeholder audio: %w", err)
 		}
+		if !opts.Production {
+			if err := opts.Storage.Put(placeholderVideoKey, bytes.NewReader(placeholderVideo)); err != nil {
+				return fmt.Errorf("seed placeholder video: %w", err)
+			}
+		}
 	}
 
 	return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -64,8 +70,14 @@ func Run(ctx context.Context, db *gorm.DB, opts Options) error {
 			return fmt.Errorf("seed tryout: %w", err)
 		}
 		if !opts.Production {
+			if err := publishDevLessons(tx); err != nil {
+				return fmt.Errorf("publish dev lessons: %w", err)
+			}
 			if err := seedDemoLearner(tx, opts); err != nil {
 				return fmt.Errorf("seed demo learner: %w", err)
+			}
+			if err := seedDemoPretest(tx, opts); err != nil {
+				return fmt.Errorf("seed demo pretest: %w", err)
 			}
 			if err := seedDemoSession(ctx, tx, opts); err != nil {
 				return fmt.Errorf("seed demo session: %w", err)

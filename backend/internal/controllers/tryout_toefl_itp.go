@@ -160,7 +160,19 @@ func (ct *Controller) TryoutToeflItpAudio(c *gin.Context) {
 		return
 	}
 
-	ct.serveAudio(c, key)
+	ct.serveMedia(c, key)
+}
+
+// TryoutToeflItpExport: GET /api/tryout_toefl_itp/:token/export?mode= (PDF).
+func (ct *Controller) TryoutToeflItpExport(c *gin.Context) {
+	mode := c.Query("mode")
+	body, err := ct.Services.TryoutToeflItp.Export(c.Request.Context(), middleware.CurrentUser(c).ID, c.Param("token"), mode)
+	if err != nil {
+		fail(c, "tryout_toefl_itp export", err)
+		return
+	}
+
+	sendPDF(c, "tryout-"+mode+".pdf", body)
 }
 
 // Result: GET /api/results/:token is the score page of a finished attempt.

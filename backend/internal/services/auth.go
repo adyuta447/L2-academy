@@ -53,18 +53,37 @@ func NormalizeEmail(s string) string { return strings.ToLower(strings.TrimSpace(
 // AppLink joins a path onto the frontend origin.
 func (s *AuthService) AppLink(path string) string { return strings.TrimRight(s.AppURL, "/") + path }
 
-// NewSession issues a fresh access/refresh pair for user.
+// NewSession signs user in on one device: every earlier sign-in of the account stops working at once (A-61).
 func (s *AuthService) NewSession(ctx context.Context, user *models.User, remember bool) (*Session, error) {
-	if err := s.Store.Tokens.DeleteExpired(ctx, user.ID, s.Tokens.Now()); err != nil {
-		return nil, fmt.Errorf("delete expired refresh tokens: %w", err)
-	}
+	sid := auth.NewSessionID()
 
-	access, expiresAt, err := s.Tokens.IssueAccess(user)
+	var refresh string
+	err := s.Store.Transaction(ctx, func(tx *repositories.Store) error {
+		// The row lock makes simultaneous logins take turns, so exactly one of them survives.
+		if err := tx.Users.Lock(ctx, user.ID); err != nil {
+			return fmt.Errorf("lock user: %w", err)
+		}
+		if err := tx.Tokens.DeleteExpired(ctx, user.ID, s.Tokens.Now()); err != nil {
+			return fmt.Errorf("delete expired refresh tokens: %w", err)
+		}
+		if err := s.endSessions(ctx, tx, user.ID); err != nil {
+			return err
+		}
+		if err := tx.Users.SetSession(ctx, user.ID, &sid); err != nil {
+			return fmt.Errorf("set session: %w", err)
+		}
+
+		var err error
+		refresh, err = s.issueRefresh(ctx, tx, user.ID, remember, &sid)
+
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
+	user.SessionID = &sid
 
-	refresh, err := s.issueRefresh(ctx, s.Store, user.ID, remember, nil)
+	access, expiresAt, err := s.Tokens.IssueAccess(user, sid)
 	if err != nil {
 		return nil, err
 	}
@@ -156,6 +175,9 @@ func (s *AuthService) UserFromAccessToken(ctx context.Context, raw string) (*mod
 	if err != nil {
 		return nil, fmt.Errorf("load user %d: %w", id, err)
 	}
+	if user.SessionID == nil || *user.SessionID != claims.SessionID { // signed out, or replaced by a newer login
+		return nil, nil
+	}
 
 	return user, nil
 }
@@ -218,7 +240,7 @@ func (s *AuthService) ResetPassword(ctx context.Context, email, token, password 
 			return fmt.Errorf("delete reset token: %w", err)
 		}
 
-		return s.revokeAll(ctx, tx, user.ID)
+		return s.endSessions(ctx, tx, user.ID)
 	})
 }
 
@@ -250,7 +272,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, user *models.User, cur
 			return fmt.Errorf("save password: %w", err)
 		}
 
-		return s.revokeAll(ctx, tx, user.ID)
+		return s.endSessions(ctx, tx, user.ID)
 	})
 	if err != nil {
 		return nil, err

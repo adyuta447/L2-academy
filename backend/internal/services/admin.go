@@ -2,11 +2,13 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,7 +18,7 @@ import (
 	"github.com/l2-academy/backend/internal/toefl"
 )
 
-const msgHasAttempts = "This test already has attempts. Only the wording and explanation can change."
+const msgHasAttempts = "This test already has attempts, so its content is fixed. Duplicate it to make changes."
 
 type (
 	// AdminTryoutSummary is a package as the admin list shows it.
@@ -34,6 +36,7 @@ type AdminService struct {
 	Store    *repositories.Store
 	Storage  storage.Storage
 	Location *time.Location // the zone a datetime-local input is read in
+	Now      func() time.Time
 }
 
 // notFound turns a missing row into the message the admin sees.
@@ -90,9 +93,113 @@ func (s *AdminService) Question(ctx context.Context, sectionID, id uint) (*model
 	return q, notFound(err, msg)
 }
 
-// HasSessions reports whether anyone has started the package, which freezes what scoring depends on (A-13).
+// HasSessions reports whether anyone has started the package, which freezes its content (A-13).
 func (s *AdminService) HasSessions(ctx context.Context, tryoutID uint) (bool, error) {
 	return s.Store.TryoutToeflItp.HasAny(ctx, tryoutID)
+}
+
+// frozen refuses a content change once anyone has sat the package, so results and PDFs stay true to it.
+func (s *AdminService) frozen(ctx context.Context, tryoutID uint) error {
+	has, err := s.HasSessions(ctx, tryoutID)
+	if err != nil {
+		return fmt.Errorf("sessions: %w", err)
+	}
+	if has {
+		return &ConflictError{Message: msgHasAttempts}
+	}
+
+	return nil
+}
+
+// SetSectionOrder configures the sitting order for attempts started from now on.
+func (s *AdminService) SetSectionOrder(ctx context.Context, tryout *models.Tryout, order []string) error {
+	kinds := make([]string, len(toefl.Level1))
+	for i, spec := range toefl.Level1 {
+		kinds[i] = string(spec.Kind)
+	}
+	if got := slices.Sorted(slices.Values(order)); !slices.Equal(got, slices.Sorted(slices.Values(kinds))) {
+		return invalid("order", "The order must list listening, structure and reading once each.")
+	}
+
+	raw, err := json.Marshal(order)
+	if err != nil {
+		return fmt.Errorf("encode order: %w", err)
+	}
+
+	return s.Store.Tryouts.Update(ctx, tryout, map[string]any{"section_order": raw})
+}
+
+// DuplicateTryout copies a package with its content into a new inactive one: the way to update a test that has
+// attempts. Audio files are shared.
+func (s *AdminService) DuplicateTryout(ctx context.Context, source *models.Tryout, code string) (*models.Tryout, error) {
+	copied, err := s.tryoutFrom(ctx, TryoutInput{Code: code, Title: source.Title, Description: source.Description}, 0)
+	if err != nil {
+		return nil, err
+	}
+	copied.SectionOrder = source.SectionOrder
+
+	err = s.Store.Transaction(ctx, func(tx *repositories.Store) error {
+		if err := tx.Tryouts.Create(ctx, &copied); err != nil {
+			return err
+		}
+		sections, err := tx.Tryouts.Sections(ctx, source.ID)
+		if err != nil {
+			return fmt.Errorf("sections: %w", err)
+		}
+		for _, section := range sections {
+			from := section.ID
+			section.ID, section.TryoutID = 0, copied.ID
+			if err := tx.Tryouts.CreateSection(ctx, &section); err != nil {
+				return err
+			}
+
+			stimuli, err := tx.Content.Stimuli(ctx, from)
+			if err != nil {
+				return fmt.Errorf("stimuli: %w", err)
+			}
+			newID := make(map[uint]uint, len(stimuli))
+			for _, st := range stimuli {
+				old := st.ID
+				st.ID, st.SectionID = 0, section.ID
+				if err := tx.Content.CreateStimulus(ctx, &st); err != nil {
+					return err
+				}
+				newID[old] = st.ID
+			}
+
+			questions, err := tx.Content.Questions(ctx, from)
+			if err != nil {
+				return fmt.Errorf("questions: %w", err)
+			}
+			for _, q := range questions {
+				q.ID, q.SectionID = 0, section.ID
+				if q.StimulusID != nil {
+					id := newID[*q.StimulusID]
+					q.StimulusID = &id
+				}
+				if err := tx.Content.CreateQuestion(ctx, &q); err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	})
+	if errors.Is(err, repositories.ErrDuplicate) {
+		return nil, invalid("code", "The code has already been taken.")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &copied, nil
+}
+
+// AttemptEvents lists what was observed during one attempt at the package.
+func (s *AdminService) AttemptEvents(ctx context.Context, tryoutID uint, token string) ([]models.TryoutToeflItpEvent, error) {
+	events, err := s.Store.TryoutToeflItp.Events(ctx, tryoutID, strings.ToLower(token))
+
+	return events, notFound(err, "Attempt not found.")
 }
 
 // ── packages ───────────────────────────────────────────────────────────────
@@ -124,9 +231,9 @@ type TryoutInput struct {
 	IsActive    bool
 }
 
-// parseAdminTime accepts RFC3339 or the "YYYY-MM-DDTHH:mm" an HTML datetime-local input sends, which is read
+// parseLocalTime accepts RFC3339 or the "YYYY-MM-DDTHH:mm" an HTML datetime-local input sends, which is read
 // in APP_TIMEZONE (A-33). An empty value means "not set". A bad value is recorded in problems.
-func (s *AdminService) parseAdminTime(field string, v *string, problems ValidationError) *time.Time {
+func parseLocalTime(field string, v *string, loc *time.Location, problems ValidationError) *time.Time {
 	v = blankToNil(v)
 	if v == nil {
 		return nil
@@ -136,7 +243,7 @@ func (s *AdminService) parseAdminTime(field string, v *string, problems Validati
 		t = t.UTC()
 		return &t
 	}
-	if t, err := time.ParseInLocation("2006-01-02T15:04", *v, s.Location); err == nil {
+	if t, err := time.ParseInLocation("2006-01-02T15:04", *v, loc); err == nil {
 		t = t.UTC()
 		return &t
 	}
@@ -161,8 +268,8 @@ func (s *AdminService) tryoutFrom(ctx context.Context, in TryoutInput, selfID ui
 		problems["title"] = "The title field is required."
 	}
 
-	start := s.parseAdminTime("start_at", in.StartAt, problems)
-	end := s.parseAdminTime("end_at", in.EndAt, problems)
+	start := parseLocalTime("start_at", in.StartAt, s.Location, problems)
+	end := parseLocalTime("end_at", in.EndAt, s.Location, problems)
 	if start != nil && end != nil && !end.After(*start) {
 		problems["end_at"] = "The end at must be after the start at."
 	}

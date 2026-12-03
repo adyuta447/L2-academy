@@ -24,6 +24,8 @@ type Services struct {
 	Tryouts        *TryoutService
 	TryoutToeflItp *TryoutToeflItpService
 	Admin          *AdminService
+	Access         *AccessService
+	Practice       *PracticeService
 
 	store *repositories.Store
 }
@@ -35,12 +37,14 @@ func New(store *repositories.Store, cfg config.Config, tokens *auth.Tokens, mail
 
 	return &Services{
 		Auth:           accounts,
-		Profile:        &ProfileService{Store: store, Auth: accounts, Storage: files},
+		Profile:        &ProfileService{Store: store, Auth: accounts, Storage: files, Location: cfg.Location},
 		Learn:          learn,
 		Dashboard:      &DashboardService{Store: store, Now: tokens.Now, Location: cfg.Location},
 		Tryouts:        &TryoutService{Store: store, Now: tokens.Now},
 		TryoutToeflItp: &TryoutToeflItpService{Store: store, Now: tokens.Now, Location: cfg.Location},
-		Admin:          &AdminService{Store: store, Storage: files, Location: cfg.Location},
+		Admin:          &AdminService{Store: store, Storage: files, Location: cfg.Location, Now: tokens.Now},
+		Practice:       &PracticeService{Store: store, Now: tokens.Now, Location: cfg.Location},
+		Access:         &AccessService{Store: store, Now: tokens.Now, Location: cfg.Location},
 		store:          store,
 	}
 }

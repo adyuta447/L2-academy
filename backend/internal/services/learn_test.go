@@ -7,14 +7,17 @@ import (
 	"github.com/l2-academy/backend/internal/models"
 )
 
-// lessonsFixture is two A1 lessons, two A2, two B1 (ids 101,102,201,202,301,302).
+// lessonsFixture is two listening and one reading material per level A1..B1 (listening 101/102, reading 103).
 func lessonsFixture() []models.Lesson {
 	var ls []models.Lesson
 	for li, level := range []string{"A1", "A2", "B1"} {
-		for pos := 1; pos <= 2; pos++ {
-			ls = append(ls, models.Lesson{ID: uint((li+1)*100 + pos), Level: level, Position: pos})
-		}
+		base := uint((li + 1) * 100)
+		ls = append(ls,
+			models.Lesson{ID: base + 1, Skill: "listening", Level: level, Position: 1},
+			models.Lesson{ID: base + 2, Skill: "listening", Level: level, Position: 2},
+			models.Lesson{ID: base + 3, Skill: "reading", Level: level, Position: 1})
 	}
+	sortLessons(ls)
 
 	return ls
 }
@@ -27,20 +30,16 @@ func TestLessonStatuses(t *testing.T) {
 		want     map[uint]string
 		unlocked []bool // for A1, A2, B1
 	}{
-		{"nothing done, working level A1", 0, nil,
-			map[uint]string{101: "current", 102: "locked", 201: "locked", 202: "locked", 301: "locked", 302: "locked"}, []bool{true, false, false}},
-		{"A1 half done", 0, []uint{101},
-			map[uint]string{101: "done", 102: "current", 201: "locked", 202: "locked", 301: "locked", 302: "locked"}, []bool{true, false, false}},
-		{"A1 finished opens A2", 0, []uint{101, 102},
-			map[uint]string{101: "done", 102: "done", 201: "current", 202: "locked", 301: "locked", 302: "locked"}, []bool{true, true, false}},
-		{"placed at B1: lower levels are fully open", 2, nil,
-			map[uint]string{101: "open", 102: "open", 201: "open", 202: "open", 301: "current", 302: "locked"}, []bool{true, true, true}},
-		{"placed at B1 with lower lessons done", 2, []uint{101, 201, 301},
-			map[uint]string{101: "done", 102: "open", 201: "done", 202: "open", 301: "done", 302: "current"}, []bool{true, true, true}},
-		{"a completed lesson in a locked level still shows done", 0, []uint{301},
-			map[uint]string{101: "current", 102: "locked", 201: "locked", 202: "locked", 301: "done", 302: "locked"}, []bool{true, false, false}},
-		{"everything done", 0, []uint{101, 102, 201, 202, 301, 302},
-			map[uint]string{101: "done", 102: "done", 201: "done", 202: "done", 301: "done", 302: "done"}, []bool{true, true, true}},
+		{"nothing done: the first of each skill is open", 0, nil,
+			map[uint]string{101: "current", 102: "locked", 103: "current", 201: "locked", 203: "locked", 301: "locked"}, []bool{true, false, false}},
+		{"finishing one opens only the next of the same skill", 0, []uint{101},
+			map[uint]string{101: "done", 102: "current", 103: "current", 201: "locked", 203: "locked"}, []bool{true, false, false}},
+		{"one skill moves on to A2 by itself", 0, []uint{103},
+			map[uint]string{103: "done", 203: "current", 201: "locked", 303: "locked"}, []bool{true, true, false}},
+		{"only the material right before decides", 0, []uint{102},
+			map[uint]string{101: "current", 102: "done", 201: "current", 202: "locked"}, []bool{true, true, false}},
+		{"placed at B1: lower levels are fully open", 2, []uint{201},
+			map[uint]string{101: "open", 102: "open", 103: "open", 201: "done", 202: "open", 301: "current", 302: "locked", 303: "current"}, []bool{true, true, true}},
 	}
 
 	for _, tt := range tests {
@@ -63,6 +62,17 @@ func TestLessonStatuses(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMergeSegmentCountsEachSecondOnce(t *testing.T) {
+	var segments [][2]int
+	for _, s := range [][2]int{{10, 20}, {0, 5}, {18, 30}, {5, 10}, {12, 14}, {40, 50}} {
+		segments = mergeSegment(segments, s[0], s[1])
+	}
+
+	if got := covered(segments); got != 40 || len(segments) != 2 {
+		t.Errorf("covered = %d in %v, want 40 seconds in [0,30) and [40,50)", got, segments)
 	}
 }
 

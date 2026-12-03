@@ -29,6 +29,9 @@ type ResultSession struct {
 type Result struct {
 	Tryout  TryoutInfo    `json:"tryout"`
 	Session ResultSession `json:"session"`
+	// An attempt can have ended without qualifying for export.
+	ExportEligible  bool                    `json:"export_eligible"`
+	SectionOutcomes []models.SectionOutcome `json:"section_outcomes"`
 	Report
 }
 
@@ -46,6 +49,13 @@ func (s *TryoutToeflItpService) Result(ctx context.Context, userID uint, token s
 		if err := json.Unmarshal(sess.ScoreReport, &out.Report); err != nil || out.Report.Sections == nil {
 			return fmt.Errorf("session %d has no readable score report: %w", sess.ID, err)
 		}
+
+		unanswered := 0
+		for _, sec := range out.Report.Sections {
+			unanswered += sec.Unanswered
+		}
+		out.ExportEligible = exportEligible(sess.SectionLog, unanswered)
+		out.SectionOutcomes = append([]models.SectionOutcome{}, sess.SectionLog...)
 
 		var err error
 		if out.Tryout, err = tryoutInfo(ctx, tx, sess.TryoutID); err != nil {
@@ -161,7 +171,7 @@ func buildEvaluation(ctx context.Context, tx *repositories.Store, sess *models.T
 	}
 	ev.Tryout.ID, ev.Tryout.Code, ev.Tryout.Title = tryout.ID, tryout.Code, tryout.Title
 
-	secs, err := sectionsOf(ctx, tx, sess.TryoutID)
+	secs, err := sessionSections(ctx, tx, sess)
 	if err != nil {
 		return nil, err
 	}

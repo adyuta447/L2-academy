@@ -20,22 +20,33 @@ const avatarURLPrefix = "/api/files/"
 
 // ProfileService manages the signed-in user's own account.
 type ProfileService struct {
-	Store   *repositories.Store
-	Auth    *AuthService
-	Storage storage.Storage
+	Store    *repositories.Store
+	Auth     *AuthService
+	Storage  storage.Storage
+	Location *time.Location
 }
 
-// Access is the user's current plan or class.
+// Access describes what the running grants give: the fields of the one that ends last, then the combination.
 type Access struct {
 	Kind      string  `json:"kind"`
 	Plan      *string `json:"plan,omitempty"`
 	ClassName *string `json:"class_name,omitempty"`
 	EndsAt    string  `json:"ends_at"`
+	// Coverage maps each feature a running grant includes to when its last such grant ends.
+	Coverage  map[string]string `json:"coverage"`
+	DaysLeft  int               `json:"days_left"` // calendar days until ends_at
+	Remaining struct {
+		Months int `json:"months"`
+		Days   int `json:"days"`
+	} `json:"remaining"`
+	// Set by the dashboard; null when the plan does not cover them.
+	MaterialsRemaining *int64 `json:"materials_remaining"`
+	PracticesRemaining *int64 `json:"practices_remaining"`
 }
 
-// placement is the user's CEFR level: that of their latest completed attempt (A-17), or nil.
+// placement is the level of the user's latest placement test, or nil when none has been taken.
 func placement(ctx context.Context, store *repositories.Store, userID uint) (*string, error) {
-	level, err := store.TryoutToeflItp.LatestCefr(ctx, userID)
+	level, err := store.Practice.LatestPretestLevel(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("load placement: %w", err)
 	}
@@ -43,17 +54,37 @@ func placement(ctx context.Context, store *repositories.Store, userID uint) (*st
 	return level, nil
 }
 
-// access returns the user's latest unexpired plan or class, or nil.
-func access(ctx context.Context, store *repositories.Store, userID uint, now time.Time) (*Access, error) {
-	grant, err := store.Users.ActiveAccess(ctx, userID, now)
-	if errors.Is(err, repositories.ErrNotFound) {
-		return nil, nil
-	}
+// access returns the running grants combined, or nil when there are none.
+func access(ctx context.Context, store *repositories.Store, userID uint, now time.Time, loc *time.Location) (*Access, error) {
+	grants, err := store.Users.ActiveGrants(ctx, userID, now) // the one ending last comes first
 	if err != nil {
 		return nil, fmt.Errorf("load access: %w", err)
 	}
+	if len(grants) == 0 {
+		return nil, nil
+	}
 
-	return &Access{Kind: grant.Kind, Plan: grant.Plan, ClassName: grant.ClassName, EndsAt: formatTime(grant.EndsAt)}, nil
+	g := grants[0]
+	out := &Access{Kind: g.Kind, Plan: g.Plan, ClassName: g.ClassName, EndsAt: formatTime(g.EndsAt), Coverage: map[string]string{}}
+	for i := len(grants) - 1; i >= 0; i-- { // later endings overwrite earlier ones
+		for _, feature := range grants[i].Scope() {
+			out.Coverage[feature] = formatTime(grants[i].EndsAt)
+		}
+	}
+	out.DaysLeft, out.Remaining.Months, out.Remaining.Days = remainingTime(localDate(now, loc), localDate(g.EndsAt, loc))
+
+	return out, nil
+}
+
+// remainingTime splits the span between two dates into its days, and into whole calendar months plus days.
+func remainingTime(from, to time.Time) (total, months, days int) {
+	const day = 24 * time.Hour
+	total = int(to.Sub(from) / day)
+	for !addMonths(from, months+1, time.UTC).After(to) {
+		months++
+	}
+
+	return total, months, int(to.Sub(addMonths(from, months, time.UTC)) / day)
 }
 
 // Summary is the placement level and access plan shown next to the profile form.
@@ -62,7 +93,7 @@ func (s *ProfileService) Summary(ctx context.Context, userID uint) (*string, *Ac
 	if err != nil {
 		return nil, nil, err
 	}
-	plan, err := access(ctx, s.Store, userID, s.Auth.Tokens.Now())
+	plan, err := access(ctx, s.Store, userID, s.Auth.Tokens.Now(), s.Location)
 
 	return level, plan, err
 }

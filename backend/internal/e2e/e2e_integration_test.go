@@ -227,20 +227,21 @@ func TestAWholeSitting(t *testing.T) {
 	}
 	answerSome(st, 1, 20, 5)
 
-	// Section 1 runs out while the student is away. The access token has expired too, so the client refreshes.
+	// Section 1 runs out while the student is away: section 2 has been running since that instant. The access
+	// token has expired too, so the client refreshes.
+	section1 := st["sections"].([]any)[0].(map[string]any)["id"]
 	app.Clock.Advance(35*time.Minute + 6*time.Second)
 	st = c.mustCall(200, "GET", sitting, nil).Data
-	if st["session"].(map[string]any)["status"] != "section_break" || st["active_section"] != nil || len(st["questions"].([]any)) != 0 {
-		t.Fatalf("after the deadline = %v", st["session"])
+	if s := st["session"].(map[string]any); s["status"] != "in_progress" || s["current_section"] != 2.0 {
+		t.Fatalf("after the deadline = %v", s)
 	}
 
-	// next-section 1/3: from the break into section 2. Answers sent to a locked section are not taken.
+	// A next-section for the section that ran out only reports where the test is.
 	next := func(section any) map[string]any {
 		return c.mustCall(200, "POST", sitting+"/next-section", map[string]any{"section_id": section}).Data
 	}
-	section1 := st["sections"].([]any)[0].(map[string]any)["id"]
 	if n := next(section1); n["status"] != "in_progress" || n["current_section"] != 2.0 {
-		t.Fatalf("start section 2 = %v", n)
+		t.Fatalf("stale next-section = %v", n)
 	}
 	st = c.mustCall(200, "GET", sitting, nil).Data
 	answerSome(st, 2, 15, 5)

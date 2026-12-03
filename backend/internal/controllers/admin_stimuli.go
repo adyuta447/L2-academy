@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
-	"path"
 	"strconv"
 	"strings"
 
@@ -13,15 +13,12 @@ import (
 	"github.com/l2-academy/backend/internal/jsend"
 	"github.com/l2-academy/backend/internal/models"
 	"github.com/l2-academy/backend/internal/services"
-	"github.com/l2-academy/backend/internal/storage"
 )
 
 const maxAudioBytes = 20 << 20
 
 // audioTypes maps the sniffed content type of an upload to the file extension it is stored under.
 var audioTypes = map[string]string{"audio/mpeg": "mp3", "audio/wave": "wav", "application/ogg": "ogg"}
-
-var audioContentTypes = map[string]string{".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg"}
 
 func stimulusView(tryoutID uint, s *models.Stimulus, questions int64) gin.H {
 	var audioURL *string
@@ -150,64 +147,25 @@ func (ct *Controller) AdminStimulusAudioUpload(c *gin.Context) {
 		return
 	}
 
-	invalid := func(field, msg string) { jsend.Fail(c, http.StatusUnprocessableEntity, gin.H{field: msg}) }
-
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAudioBytes+multipartSlack)
-	header, err := c.FormFile("audio")
-	var tooLarge *http.MaxBytesError
-	switch {
-	case errors.As(err, &tooLarge):
-		invalid("audio", "The audio may not be greater than 20 MB.")
-		return
-	case errors.Is(err, http.ErrMissingFile), errors.Is(err, http.ErrNotMultipart):
-		invalid("audio", "The audio field is required.")
-		return
-	case err != nil:
-		jsend.FailMessage(c, http.StatusBadRequest, "The upload could not be read.")
+	file, ext, ok := readAudio(c)
+	if !ok {
 		return
 	}
-	if header.Size > maxAudioBytes {
-		invalid("audio", "The audio may not be greater than 20 MB.")
-		return
-	}
+	defer file.Close()
 
 	var duration *int
 	if v := strings.TrimSpace(c.PostForm("duration_seconds")); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > 1800 {
-			invalid("duration_seconds", "The duration seconds must be between 1 and 1800.")
+			jsend.Fail(c, http.StatusUnprocessableEntity, gin.H{"duration_seconds": "The duration seconds must be between 1 and 1800."})
 			return
 		}
 		duration = &n
 	}
 
-	file, err := header.Open()
+	count, err := ct.Services.Admin.ReplaceAudio(c.Request.Context(), tryout.ID, row, ext, duration, io.LimitReader(file, maxAudioBytes))
 	if err != nil {
-		serverError(c, "admin audio upload: open", err)
-		return
-	}
-	defer file.Close()
-
-	// Trust the bytes, never the client's file name or declared type.
-	head := make([]byte, 512)
-	n, err := io.ReadFull(file, head)
-	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
-		serverError(c, "admin audio upload: read", err)
-		return
-	}
-	ext, ok := audioTypes[http.DetectContentType(head[:n])]
-	if !ok {
-		invalid("audio", "The audio must be an MP3, WAV or OGG file.")
-		return
-	}
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		serverError(c, "admin audio upload: rewind", err)
-		return
-	}
-
-	count, err := ct.Services.Admin.ReplaceAudio(c.Request.Context(), row, ext, duration, io.LimitReader(file, maxAudioBytes))
-	if err != nil {
-		serverError(c, "admin audio upload", err)
+		fail(c, "admin audio upload", err)
 		return
 	}
 
@@ -225,30 +183,59 @@ func (ct *Controller) AdminStimulusAudio(c *gin.Context) {
 		return
 	}
 
-	ct.serveAudio(c, *row.AudioPath)
+	ct.serveMedia(c, *row.AudioPath)
 }
 
-// serveAudio streams a stored audio file with Range support, which browsers need to play and seek.
-func (ct *Controller) serveAudio(c *gin.Context, key string) {
-	f, err := ct.Storage.Open(key)
-	if errors.Is(err, storage.ErrNotFound) {
-		jsend.FailMessage(c, http.StatusNotFound, "The audio file was not found.")
-		return
-	}
-	if err != nil {
-		serverError(c, "serve audio: open", err)
-		return
-	}
-	defer f.Close()
-
-	info, err := f.Stat()
-	if err != nil {
-		serverError(c, "serve audio: stat", err)
-		return
+// readAudio returns the uploaded "audio" file and the extension its bytes call for. On failure it writes the
+// reply and returns false; the caller closes the file.
+func readAudio(c *gin.Context) (multipart.File, string, bool) {
+	invalid := func(msg string) (multipart.File, string, bool) {
+		jsend.Fail(c, http.StatusUnprocessableEntity, gin.H{"audio": msg})
+		return nil, "", false
 	}
 
-	c.Header("Content-Type", audioContentTypes[path.Ext(key)])
-	c.Header("Cache-Control", "private, no-store")
-	c.Header("X-Content-Type-Options", "nosniff")
-	http.ServeContent(c.Writer, c.Request, key, info.ModTime(), f)
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAudioBytes+multipartSlack)
+	header, err := c.FormFile("audio")
+	var tooLarge *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooLarge):
+		return invalid("The audio may not be greater than 20 MB.")
+	case errors.Is(err, http.ErrMissingFile), errors.Is(err, http.ErrNotMultipart):
+		return invalid("The audio field is required.")
+	case err != nil:
+		jsend.FailMessage(c, http.StatusBadRequest, "The upload could not be read.")
+		return nil, "", false
+	}
+	if header.Size > maxAudioBytes {
+		return invalid("The audio may not be greater than 20 MB.")
+	}
+
+	file, err := header.Open()
+	if err != nil {
+		serverError(c, "read audio: open", err)
+		return nil, "", false
+	}
+
+	// Trust the bytes, never the client's file name or declared type.
+	head := make([]byte, 512)
+	n, err := io.ReadFull(file, head)
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
+		_ = file.Close()
+		serverError(c, "read audio", err)
+
+		return nil, "", false
+	}
+	ext, ok := audioTypes[http.DetectContentType(head[:n])]
+	if !ok {
+		_ = file.Close()
+		return invalid("The audio must be an MP3, WAV or OGG file.")
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		_ = file.Close()
+		serverError(c, "read audio: rewind", err)
+
+		return nil, "", false
+	}
+
+	return file, ext, true
 }

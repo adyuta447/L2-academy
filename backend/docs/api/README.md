@@ -3,6 +3,12 @@
 JSON API (Gin + GORM + PostgreSQL) for the L2 Academy web app, including a TOEFL ITP-style simulation.
 This is **not** an official ETS product.
 
+## Documentation
+
+- [operasi.md](operasi.md): every User and Admin operation, access rules and status codes (Indonesian).
+- [contoh.md](contoh.md): recorded requests and responses for the main flows and refusals.
+- [../keputusan-produk.md](../keputusan-produk.md): open product decisions, upgrade effects, frontend changes.
+
 ## Running locally
 
 ```bash

@@ -30,10 +30,11 @@ func TestConcurrentRotationYieldsOneNewToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	accounts := &services.AuthService{Store: repositories.New(db), Tokens: tokens}
-	raw, err := accounts.IssueRefresh(t.Context(), user.ID, false)
+	session, err := accounts.NewSession(t.Context(), &user, false)
 	if err != nil {
 		t.Fatal(err)
 	}
+	raw := session.Refresh
 
 	const racers = 4
 	results := make([]services.Rotation, racers)

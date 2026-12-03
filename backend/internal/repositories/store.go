@@ -28,6 +28,7 @@ type Store struct {
 	Content        ContentRepository
 	Scores         ScoreRepository
 	TryoutToeflItp TryoutToeflItpRepository
+	Practice       PracticeRepository
 }
 
 // New returns the repositories over db, which may itself be a transaction.
@@ -42,6 +43,7 @@ func New(db *gorm.DB) *Store {
 		Content:        ContentRepository{db},
 		Scores:         ScoreRepository{db},
 		TryoutToeflItp: TryoutToeflItpRepository{db},
+		Practice:       PracticeRepository{db},
 	}
 }
 

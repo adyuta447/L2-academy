@@ -95,15 +95,21 @@ func TestLearnContentIsSeededOnceAndStaysEditable(t *testing.T) {
 		t.Errorf("next lesson id = %d, want above the seeded maximum 504", next)
 	}
 
-	// Re-seeding restores content but must not wipe a learner's progress or the history it added.
-	db.Exec(`UPDATE lesson_progress SET best_score = 2 WHERE lesson_id = 301`)
+	// Re-seeding restores content but must not wipe a learner's progress or an admin's publishing choice.
+	db.Exec(`UPDATE lesson_progress SET watched = '[[0,2]]' WHERE lesson_id = 301`)
+	db.Exec(`UPDATE lessons SET published = false WHERE id = 304`)
 	if err := seed.Run(context.Background(), db, seed.Options{}); err != nil {
 		t.Fatal(err)
 	}
-	var best int
-	db.Raw(`SELECT best_score FROM lesson_progress WHERE lesson_id = 301`).Scan(&best)
-	if best != 2 {
-		t.Errorf("re-seeding overwrote learner progress: best_score = %d", best)
+	var watched string
+	db.Raw(`SELECT watched::text FROM lesson_progress WHERE lesson_id = 301`).Scan(&watched)
+	if watched != "[[0, 2]]" {
+		t.Errorf("re-seeding overwrote learner progress: watched = %s", watched)
+	}
+	var published bool
+	db.Raw(`SELECT published FROM lessons WHERE id = 304`).Scan(&published)
+	if published {
+		t.Error("re-seeding republished a material the admin took down")
 	}
 }
 

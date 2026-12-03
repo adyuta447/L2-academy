@@ -107,20 +107,6 @@ func (r TryoutToeflItpRepository) CountCompletedByUser(ctx context.Context, user
 	return n, err
 }
 
-// LatestCefr is the level of the user's latest finished attempt, or nil.
-func (r TryoutToeflItpRepository) LatestCefr(ctx context.Context, userID uint) (*string, error) {
-	var level []string
-	err := r.db.WithContext(ctx).Raw(`
-		SELECT cefr_level FROM tryout_toefl_itp_sessions
-		WHERE user_id = ? AND status = 'completed' AND cefr_level IS NOT NULL
-		ORDER BY completed_at DESC, id DESC LIMIT 1`, userID).Scan(&level).Error
-	if err != nil || len(level) == 0 {
-		return nil, err
-	}
-
-	return &level[0], nil
-}
-
 // ── history ────────────────────────────────────────────────────────────────
 
 const finishedByUser = `e.user_id = ? AND e.status = 'completed' AND e.score_report IS NOT NULL`
@@ -185,12 +171,40 @@ func (r TryoutToeflItpRepository) Strikes(ctx context.Context, sessionID uint) (
 	return n, err
 }
 
-// CountEvents counts every event the session has logged.
-func (r TryoutToeflItpRepository) CountEvents(ctx context.Context, sessionID uint) (int64, error) {
+// CountEvents counts the session's events of one origin: observed by the server, or reported by the client.
+func (r TryoutToeflItpRepository) CountEvents(ctx context.Context, sessionID uint, server bool) (int64, error) {
 	var n int64
-	err := r.db.WithContext(ctx).Model(&models.TryoutToeflItpEvent{}).Where("session_id = ?", sessionID).Count(&n).Error
+	err := r.db.WithContext(ctx).Model(&models.TryoutToeflItpEvent{}).
+		Where("session_id = ? AND (type IN ('answer_after_deadline','answer_closed_section')) = ?", sessionID, server).Count(&n).Error
 
 	return n, err
+}
+
+// Events lists everything recorded for an attempt at the package, oldest first. ErrNotFound for another's token.
+func (r TryoutToeflItpRepository) Events(ctx context.Context, tryoutID uint, token string) ([]models.TryoutToeflItpEvent, error) {
+	var sess models.TryoutToeflItpSession
+	if err := r.db.WithContext(ctx).Where("token::text = ? AND tryout_id = ?", token, tryoutID).Take(&sess).Error; err != nil {
+		return nil, err
+	}
+	var events []models.TryoutToeflItpEvent
+	err := r.db.WithContext(ctx).Where("session_id = ?", sess.ID).Order("created_at, id").Find(&events).Error
+
+	return events, err
+}
+
+// Selected maps those of the questions that have a saved answer to it.
+func (r TryoutToeflItpRepository) Selected(ctx context.Context, sessionID uint, questionIDs []uint) (map[uint]string, error) {
+	var rows []models.TryoutToeflItpAnswer
+	if err := r.db.WithContext(ctx).Where("session_id = ? AND question_id IN ? AND selected IS NOT NULL", sessionID, questionIDs).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+
+	out := make(map[uint]string, len(rows))
+	for _, row := range rows {
+		out[row.QuestionID] = *row.Selected
+	}
+
+	return out, nil
 }
 
 // CreateEvent inserts an event and reports false when a unique index refused it. The only one on this table

@@ -2,19 +2,26 @@ package models
 
 import "time"
 
-// Lesson is one learn-page lesson. Its id encodes level and position (e.g. 304 = 3rd level, 4th lesson).
+// MaterialSkills are the skills a video material can teach.
+var MaterialSkills = []string{"listening", "reading", "writing"}
+
+// Lesson is one material: a video, optional notes and a three-question quiz, ordered by skill, level and position.
 type Lesson struct {
-	ID        uint            `gorm:"primaryKey"`
-	Level     string          `gorm:"type:varchar(2);not null;uniqueIndex:lessons_level_position_key,priority:1;check:lessons_level_check,level IN ('A1','A2','B1','B2','C1')"`
-	Position  int             `gorm:"type:smallint;not null;uniqueIndex:lessons_level_position_key,priority:2;check:lessons_position_check,position > 0"`
-	Skill     string          `gorm:"type:varchar(10);not null;check:lessons_skill_check,skill IN ('listening','reading','writing','speaking')"`
-	Title     string          `gorm:"type:varchar(255);not null"`
-	Minutes   int             `gorm:"type:smallint;not null;check:lessons_minutes_check,minutes > 0"`
-	Intro     string          `gorm:"type:text;not null"`
-	Audio     *string         `gorm:"type:varchar(255)"`
-	Sections  []LessonSection `gorm:"type:jsonb;serializer:json;not null;default:'[]'"`
-	CreatedAt time.Time       `gorm:"not null;default:now()"`
-	UpdatedAt time.Time       `gorm:"not null;default:now()"`
+	ID       uint            `gorm:"primaryKey"`
+	Level    string          `gorm:"type:varchar(2);not null;uniqueIndex:lessons_skill_level_position_key,priority:2;check:lessons_level_check,level IN ('A1','A2','B1','B2','C1')"`
+	Position int             `gorm:"type:smallint;not null;uniqueIndex:lessons_skill_level_position_key,priority:3;check:lessons_position_check,position > 0"`
+	Skill    string          `gorm:"type:varchar(10);not null;uniqueIndex:lessons_skill_level_position_key,priority:1;check:lessons_skill_check,skill IN ('listening','reading','writing','speaking')"`
+	Title    string          `gorm:"type:varchar(255);not null"`
+	Minutes  int             `gorm:"type:smallint;not null;check:lessons_minutes_check,minutes > 0"`
+	Intro    string          `gorm:"type:text;not null"`
+	Audio    *string         `gorm:"type:varchar(255)"`
+	Sections []LessonSection `gorm:"type:jsonb;serializer:json;not null;default:'[]'"`
+	// VideoPath is a storage key, never a URL: students only reach the file through the checked endpoint.
+	VideoPath    *string   `gorm:"type:varchar(255)"`
+	VideoSeconds *int      `gorm:"type:integer;check:lessons_video_seconds_check,video_seconds > 0"`
+	Published    bool      `gorm:"not null;default:false"`
+	CreatedAt    time.Time `gorm:"not null;default:now()"`
+	UpdatedAt    time.Time `gorm:"not null;default:now()"`
 }
 
 // TableName implements gorm's Tabler.
@@ -26,7 +33,8 @@ type LessonSection struct {
 	Body    []string `json:"body"`
 }
 
-// LessonQuizQuestion is a multiple-choice question. CorrectIndex never leaves the server before a quiz is submitted.
+// LessonQuizQuestion is a multiple-choice question. CorrectIndex and Explanation stay on the server until the
+// student has answered that question.
 type LessonQuizQuestion struct {
 	ID           uint     `gorm:"primaryKey"`
 	LessonID     uint     `gorm:"not null;uniqueIndex:lesson_quiz_questions_lesson_id_position_key,priority:1"`
@@ -34,6 +42,7 @@ type LessonQuizQuestion struct {
 	Prompt       string   `gorm:"type:text;not null"`
 	Options      []string `gorm:"type:jsonb;serializer:json;not null"` // 2..6 strings
 	CorrectIndex int      `gorm:"type:smallint;not null;check:lesson_quiz_questions_correct_index_check,correct_index >= 0"`
+	Explanation  string   `gorm:"type:text;not null;default:''"`
 
 	Lesson *Lesson `gorm:"constraint:lesson_quiz_questions_lesson_id_fkey,OnDelete:CASCADE" json:"-"`
 }
@@ -41,15 +50,17 @@ type LessonQuizQuestion struct {
 // TableName implements gorm's Tabler.
 func (LessonQuizQuestion) TableName() string { return "lesson_quiz_questions" }
 
-// LessonProgress is one user's state on one lesson.
+// LessonProgress is one user's state on one material. CompletedAt needs both the watched video and three answers.
 type LessonProgress struct {
 	UserID       uint `gorm:"primaryKey;autoIncrement:false"`
 	LessonID     uint `gorm:"primaryKey;autoIncrement:false;index:lesson_progress_lesson_id_idx"`
 	LastViewedAt *time.Time
-	QuizAttempts int `gorm:"type:integer;not null;default:0"`
-	BestScore    int `gorm:"type:smallint;not null;default:0"`
-	CompletedAt  *time.Time
-	UpdatedAt    time.Time `gorm:"not null;default:now()"`
+	// Watched are the merged [from, to) seconds of the video the client reported.
+	Watched          [][2]int `gorm:"type:jsonb;serializer:json;not null;default:'[]'"`
+	VideoStartedAt   *time.Time
+	VideoCompletedAt *time.Time
+	CompletedAt      *time.Time
+	UpdatedAt        time.Time `gorm:"not null;default:now()"`
 
 	User   *User   `gorm:"constraint:lesson_progress_user_id_fkey,OnDelete:CASCADE" json:"-"`
 	Lesson *Lesson `gorm:"constraint:lesson_progress_lesson_id_fkey,OnDelete:CASCADE" json:"-"`
@@ -57,6 +68,21 @@ type LessonProgress struct {
 
 // TableName implements gorm's Tabler.
 func (LessonProgress) TableName() string { return "lesson_progress" }
+
+// LessonQuizAnswer is the one answer a user gave to a question; the primary key stops a second one counting.
+type LessonQuizAnswer struct {
+	UserID     uint      `gorm:"primaryKey;autoIncrement:false"`
+	QuestionID uint      `gorm:"primaryKey;autoIncrement:false;index:lesson_quiz_answers_question_id_idx"`
+	Selected   int       `gorm:"type:smallint;not null"`
+	IsCorrect  bool      `gorm:"not null"`
+	AnsweredAt time.Time `gorm:"not null"`
+
+	User     *User               `gorm:"constraint:lesson_quiz_answers_user_id_fkey,OnDelete:CASCADE" json:"-"`
+	Question *LessonQuizQuestion `gorm:"constraint:lesson_quiz_answers_question_id_fkey,OnDelete:CASCADE" json:"-"`
+}
+
+// TableName implements gorm's Tabler.
+func (LessonQuizAnswer) TableName() string { return "lesson_quiz_answers" }
 
 // ActivityDay counts what a user did on one business day (streaks and the dashboard heat map).
 type ActivityDay struct {
@@ -70,22 +96,6 @@ type ActivityDay struct {
 // TableName implements gorm's Tabler.
 func (ActivityDay) TableName() string { return "activity_days" }
 
-// AccessGrant is a subscription plan or private class a user holds until EndsAt.
-type AccessGrant struct {
-	ID        uint      `gorm:"primaryKey"`
-	UserID    uint      `gorm:"not null;index:access_grants_user_id_ends_at_idx,priority:1"`
-	Kind      string    `gorm:"type:varchar(20);not null;check:access_grants_kind_check,kind IN ('subscription','private_class')"`
-	Plan      *string   `gorm:"type:varchar(100)"`
-	ClassName *string   `gorm:"type:varchar(255);check:access_grants_check,(kind = 'subscription' AND plan IS NOT NULL) OR (kind = 'private_class' AND class_name IS NOT NULL)"`
-	EndsAt    time.Time `gorm:"not null;index:access_grants_user_id_ends_at_idx,priority:2,sort:desc"`
-	CreatedAt time.Time `gorm:"not null;default:now()"`
-
-	User *User `gorm:"constraint:access_grants_user_id_fkey,OnDelete:CASCADE" json:"-"`
-}
-
-// TableName implements gorm's Tabler.
-func (AccessGrant) TableName() string { return "access_grants" }
-
 // Post is a blog post shown on the dashboard.
 type Post struct {
 	ID          uint      `gorm:"primaryKey"`
@@ -93,6 +103,7 @@ type Post struct {
 	Title       string    `gorm:"type:varchar(255);not null"`
 	Excerpt     string    `gorm:"type:text;not null"`
 	Category    string    `gorm:"type:varchar(100);not null"`
+	Body        string    `gorm:"type:text;not null;default:''"`
 	Image       string    `gorm:"type:varchar(255);not null"`
 	Alt         string    `gorm:"type:varchar(255);not null"`
 	IsFeatured  bool      `gorm:"not null;default:false"`

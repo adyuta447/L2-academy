@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -12,79 +13,70 @@ import (
 )
 
 const (
-	msgLessonLocked   = "Finish the lessons before this one to unlock it."
-	quizPassNumerator = 2 // a lesson is done when score*3 >= total*2 (A-18)
-	quizPassDenom     = 3
+	msgLessonLocked   = "Finish the material before this one to unlock it."
+	msgLessonNotFound = "Lesson not found."
+	msgQuizLocked     = "Finish watching the video to unlock the quiz."
+
+	quizQuestions = 3
+
+	// Provisional until the video integration is agreed (see PLAN, open decisions).
+	videoCompletePercent = 90
+	maxPlaybackRate      = 2
+	watchSlackSeconds    = 5
 )
 
 var cefrLevels = []string{"A1", "A2", "B1", "B2", "C1"}
 
 func levelIndex(level string) int { return slices.Index(cefrLevels, level) }
 
-// LearnService runs the lesson path: which lessons are open, and what a quiz is worth.
+// LearnService runs the material path: what is open, how much was watched, and the quiz.
 type LearnService struct {
 	Store    *repositories.Store
 	Now      func() time.Time
 	Location *time.Location
 }
 
-// lessonStatuses applies A-18. lessons must be ordered by position within each level.
+// lessonStatuses decides what is open. Each skill is its own sequence by level then position.
 //
-// Levels below the working level are fully open (done/open). From the working level up, a level is
-// sequential (done, then one current, the rest locked) and opens only once the level before it is
-// fully done. A completed lesson always shows as done. unlocked reports, per level, whether it is open.
+// Levels below the user's placement are open (done/open). From the placement level up, a material opens once the
+// one before it in the same skill is done; it then shows as "current". A finished material always shows done.
+// unlocked reports, per level, whether anything in it is open. lessons must be sorted by level then position.
 func lessonStatuses(lessons []models.Lesson, working int, done map[uint]bool) (statuses map[uint]string, unlocked []bool) {
-	byLevel := make([][]models.Lesson, len(cefrLevels))
-	for _, l := range lessons {
-		if i := levelIndex(l.Level); i >= 0 {
-			byLevel[i] = append(byLevel[i], l)
-		}
-	}
-
 	statuses = make(map[uint]string, len(lessons))
 	unlocked = make([]bool, len(cefrLevels))
-	open := true
+	previousDone := map[string]bool{} // by skill; absent means this is the first of the sequence
 
-	for i, ls := range byLevel {
-		if i < working {
-			unlocked[i] = true
-			for _, l := range ls {
-				statuses[l.ID] = map[bool]string{true: "done", false: "open"}[done[l.ID]]
-			}
-
+	for _, l := range lessons {
+		i := levelIndex(l.Level)
+		if i < 0 {
 			continue
 		}
 
-		if i > working {
-			open = open && allDone(byLevel[i-1], done)
+		open := true
+		if i >= working {
+			prev, seen := previousDone[l.Skill]
+			open = !seen || prev
+			previousDone[l.Skill] = done[l.ID]
 		}
-		unlocked[i] = open
 
-		hasCurrent := false
-		for _, l := range ls {
-			switch {
-			case done[l.ID]:
-				statuses[l.ID] = "done"
-			case !open, hasCurrent:
-				statuses[l.ID] = "locked"
-			default:
-				statuses[l.ID] = "current"
-				hasCurrent = true
-			}
+		switch {
+		case done[l.ID]:
+			statuses[l.ID] = "done"
+		case i < working:
+			statuses[l.ID] = "open"
+		case open:
+			statuses[l.ID] = "current"
+		default:
+			statuses[l.ID] = "locked"
 		}
+		unlocked[i] = unlocked[i] || statuses[l.ID] != "locked"
+	}
+
+	for i := range min(working+1, len(unlocked)) {
+		unlocked[i] = true
 	}
 
 	return statuses, unlocked
-}
-
-func allDone(ls []models.Lesson, done map[uint]bool) bool {
-	for _, l := range ls {
-		if !done[l.ID] {
-			return false
-		}
-	}
-
-	return true
 }
 
 type learnState struct {
@@ -95,18 +87,25 @@ type learnState struct {
 	unlocked  []bool
 }
 
-func (s *LearnService) state(ctx context.Context, userID uint) (*learnState, error) {
-	lessons, err := s.Store.Learn.Lessons(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("load lessons: %w", err)
-	}
+func sortLessons(lessons []models.Lesson) {
 	slices.SortFunc(lessons, func(a, b models.Lesson) int {
 		if d := levelIndex(a.Level) - levelIndex(b.Level); d != 0 {
+			return d
+		}
+		if d := slices.Index(models.MaterialSkills, a.Skill) - slices.Index(models.MaterialSkills, b.Skill); d != 0 {
 			return d
 		}
 
 		return a.Position - b.Position
 	})
+}
+
+func (s *LearnService) state(ctx context.Context, userID uint) (*learnState, error) {
+	lessons, err := s.Store.Learn.PublishedLessons(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load lessons: %w", err)
+	}
+	sortLessons(lessons)
 
 	completed, err := s.Store.Learn.CompletedLessonIDs(ctx, userID)
 	if err != nil {
@@ -122,7 +121,7 @@ func (s *LearnService) state(ctx context.Context, userID uint) (*learnState, err
 		return nil, err
 	}
 
-	working := 0 // A-17: no placement means A1
+	working := 0 // no placement means the path starts at A1
 	if level != nil {
 		working = max(levelIndex(*level), 0)
 	}
@@ -132,20 +131,26 @@ func (s *LearnService) state(ctx context.Context, userID uint) (*learnState, err
 	return &learnState{placement: level, working: working, lessons: lessons, statuses: statuses, unlocked: unlocked}, nil
 }
 
-// open returns the lesson if it exists and the user may open it.
-func (s *learnState) open(id uint) (*models.Lesson, error) {
-	for i := range s.lessons {
-		if s.lessons[i].ID != id {
-			continue
-		}
-		if s.statuses[id] == "locked" {
-			return nil, &ForbiddenError{Message: msgLessonLocked, Redirect: "/learn?level=" + s.lessons[i].Level}
-		}
-
-		return &s.lessons[i], nil
+// open returns the material if it is published and the user may open it. Every student read of a material, its
+// video or its quiz goes through here.
+func (s *LearnService) open(ctx context.Context, userID, id uint) (*learnState, *models.Lesson, error) {
+	st, err := s.state(ctx, userID)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	return nil, &NotFoundError{Message: "Lesson not found."}
+	for i := range st.lessons {
+		if st.lessons[i].ID != id {
+			continue
+		}
+		if st.statuses[id] == "locked" {
+			return nil, nil, &ForbiddenError{Message: msgLessonLocked, Redirect: "/learn?level=" + st.lessons[i].Level}
+		}
+
+		return st, &st.lessons[i], nil
+	}
+
+	return nil, nil, &NotFoundError{Message: msgLessonNotFound}
 }
 
 // LevelSummary is one level of the path.
@@ -156,16 +161,17 @@ type LevelSummary struct {
 	Locked bool   `json:"locked"`
 }
 
-// LessonSummary is one lesson in a level's list.
+// LessonSummary is one material in a level's list.
 type LessonSummary struct {
-	ID      uint   `json:"id"`
-	Title   string `json:"title"`
-	Skill   string `json:"skill"`
-	Minutes int    `json:"minutes"`
-	Status  string `json:"status"`
+	ID       uint   `json:"id"`
+	Title    string `json:"title"`
+	Skill    string `json:"skill"`
+	Position int    `json:"position"`
+	Minutes  int    `json:"minutes"`
+	Status   string `json:"status"`
 }
 
-// LearnIndex is the levels and the lessons of one level.
+// LearnIndex is the levels and the materials of one level.
 type LearnIndex struct {
 	Placement *string         `json:"placement"`
 	Level     string          `json:"level"`
@@ -173,7 +179,7 @@ type LearnIndex struct {
 	Lessons   []LessonSummary `json:"lessons"`
 }
 
-// Index lists the lessons of the requested level, or of the user's working level when requested is not one.
+// Index lists the materials of the requested level, or of the user's working level when requested is not one.
 func (s *LearnService) Index(ctx context.Context, userID uint, requested string) (*LearnIndex, error) {
 	st, err := s.state(ctx, userID)
 	if err != nil {
@@ -198,21 +204,29 @@ func (s *LearnService) Index(ctx context.Context, userID uint, requested string)
 			out.Levels[i].Done++
 		}
 		if l.Level == out.Level {
-			out.Lessons = append(out.Lessons, LessonSummary{ID: l.ID, Title: l.Title, Skill: l.Skill, Minutes: l.Minutes, Status: st.statuses[l.ID]})
+			out.Lessons = append(out.Lessons, LessonSummary{ID: l.ID, Title: l.Title, Skill: l.Skill, Position: l.Position, Minutes: l.Minutes, Status: st.statuses[l.ID]})
 		}
 	}
 
 	return out, nil
 }
 
-// QuizQuestion is a question without its correct answer.
-type QuizQuestion struct {
-	ID      uint     `json:"id"`
-	Prompt  string   `json:"prompt"`
-	Options []string `json:"options"`
+// VideoState is how far the user is through a material's video.
+type VideoState struct {
+	URL             string `json:"url"`
+	DurationSeconds int    `json:"duration_seconds"`
+	WatchedSeconds  int    `json:"watched_seconds"`
+	Completed       bool   `json:"completed"`
 }
 
-// LessonDetail is the lesson page.
+// QuizState is how far the user is through a material's quiz.
+type QuizState struct {
+	Unlocked bool `json:"unlocked"`
+	Answered int  `json:"answered"`
+	Total    int  `json:"total"`
+}
+
+// LessonDetail is the material page. It carries no quiz questions: those unlock after the video.
 type LessonDetail struct {
 	ID       uint                   `json:"id"`
 	Title    string                 `json:"title"`
@@ -220,120 +234,333 @@ type LessonDetail struct {
 	Skill    string                 `json:"skill"`
 	Minutes  int                    `json:"minutes"`
 	Position int                    `json:"position"`
-	Total    int                    `json:"total"`
+	Total    int                    `json:"total"` // materials of this skill in this level
 	Intro    string                 `json:"intro"`
 	Audio    *string                `json:"audio"`
 	Sections []models.LessonSection `json:"sections"`
-	Quiz     []QuizQuestion         `json:"quiz"`
+	Video    VideoState             `json:"video"`
+	Quiz     QuizState              `json:"quiz"`
 	Done     bool                   `json:"done"`
-	NextID   *uint                  `json:"next_id"`
+	NextID   *uint                  `json:"next_id"` // next in the same skill; may still be locked
 }
 
-// Show returns an open lesson, without quiz answers, and records the visit.
-func (s *LearnService) Show(ctx context.Context, userID, lessonID uint) (*LessonDetail, error) {
-	st, err := s.state(ctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("state: %w", err)
+func videoURL(lessonID uint) string {
+	return "/api/learn/" + strconv.FormatUint(uint64(lessonID), 10) + "/video"
+}
+
+func covered(segments [][2]int) int {
+	n := 0
+	for _, s := range segments {
+		n += s[1] - s[0]
 	}
-	lesson, err := st.open(lessonID)
+
+	return n
+}
+
+// mergeSegment adds [from, to) to the sorted, non-overlapping segments.
+func mergeSegment(segments [][2]int, from, to int) [][2]int {
+	all := append(slices.Clone(segments), [2]int{from, to})
+	slices.SortFunc(all, func(a, b [2]int) int { return a[0] - b[0] })
+
+	out := all[:1]
+	for _, s := range all[1:] {
+		if last := &out[len(out)-1]; s[0] <= last[1] {
+			last[1] = max(last[1], s[1])
+		} else {
+			out = append(out, s)
+		}
+	}
+
+	return out
+}
+
+// credited is how much of the reported coverage is believable: nobody watches faster than maxPlaybackRate.
+func credited(p *models.LessonProgress, now time.Time) int {
+	if p.VideoStartedAt == nil {
+		return 0
+	}
+
+	return min(covered(p.Watched), int(now.Sub(*p.VideoStartedAt)/time.Second)*maxPlaybackRate+watchSlackSeconds)
+}
+
+func videoState(lesson *models.Lesson, p *models.LessonProgress, now time.Time) VideoState {
+	v := VideoState{URL: videoURL(lesson.ID)}
+	if lesson.VideoSeconds != nil {
+		v.DurationSeconds = *lesson.VideoSeconds
+	}
+	if p != nil {
+		v.WatchedSeconds = credited(p, now)
+		v.Completed = p.VideoCompletedAt != nil || p.CompletedAt != nil
+	}
+
+	return v
+}
+
+// Show returns an open material and records the visit as learning activity.
+func (s *LearnService) Show(ctx context.Context, userID, lessonID uint) (*LessonDetail, error) {
+	st, lesson, err := s.open(ctx, userID, lessonID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.Store.Learn.RecordVisit(ctx, userID, lesson.ID, s.Now()); err != nil {
-		return nil, fmt.Errorf("record visit: %w", err)
+	now := s.Now()
+	err = s.Store.Transaction(ctx, func(tx *repositories.Store) error {
+		if err := tx.Learn.RecordVisit(ctx, userID, lesson.ID, now); err != nil {
+			return fmt.Errorf("record visit: %w", err)
+		}
+
+		return recordActivity(ctx, tx, userID, now, s.Location)
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	progress, err := s.Store.Learn.Progress(ctx, userID, lesson.ID)
+	if err != nil {
+		return nil, fmt.Errorf("progress: %w", err)
+	}
+	questions, err := s.Store.Learn.Quiz(ctx, lesson.ID)
+	if err != nil {
+		return nil, fmt.Errorf("quiz: %w", err)
+	}
+	answers, err := s.Store.Learn.Answers(ctx, userID, lesson.ID)
+	if err != nil {
+		return nil, fmt.Errorf("answers: %w", err)
+	}
+
+	video := videoState(lesson, progress, now)
+	out := &LessonDetail{
+		ID: lesson.ID, Title: lesson.Title, Level: lesson.Level, Skill: lesson.Skill, Minutes: lesson.Minutes,
+		Position: lesson.Position, Intro: lesson.Intro, Audio: lesson.Audio, Sections: lesson.Sections,
+		Video: video, Quiz: QuizState{Unlocked: video.Completed, Answered: len(answers), Total: len(questions)},
+		Done: st.statuses[lesson.ID] == "done",
+	}
+	if out.Sections == nil {
+		out.Sections = []models.LessonSection{}
+	}
+
+	passed := false
+	for i, l := range st.lessons {
+		if l.Skill != lesson.Skill {
+			continue
+		}
+		if l.Level == lesson.Level {
+			out.Total++
+		}
+		if passed && out.NextID == nil {
+			out.NextID = &st.lessons[i].ID
+		}
+		passed = passed || l.ID == lesson.ID
+	}
+
+	return out, nil
+}
+
+// Video returns the storage key of an open material's video.
+func (s *LearnService) Video(ctx context.Context, userID, lessonID uint) (string, error) {
+	_, lesson, err := s.open(ctx, userID, lessonID)
+	if err != nil {
+		return "", err
+	}
+	if lesson.VideoPath == nil {
+		return "", &NotFoundError{Message: "This material has no video."}
+	}
+
+	return *lesson.VideoPath, nil
+}
+
+// lockedProgress opens the user's row for an update, creating it when this is the first contact.
+func lockedProgress(ctx context.Context, tx *repositories.Store, userID, lessonID uint, now time.Time) (*models.LessonProgress, error) {
+	p, err := tx.Learn.LockProgress(ctx, userID, lessonID)
+	if errors.Is(err, repositories.ErrNotFound) {
+		if err := tx.Learn.RecordVisit(ctx, userID, lessonID, now); err != nil {
+			return nil, fmt.Errorf("record visit: %w", err)
+		}
+		p, err = tx.Learn.LockProgress(ctx, userID, lessonID)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("lock progress: %w", err)
+	}
+
+	return p, nil
+}
+
+// ReportProgress adds a watched stretch [from, to) of the video. The video counts as watched once the believable
+// coverage reaches videoCompletePercent of its length.
+func (s *LearnService) ReportProgress(ctx context.Context, userID, lessonID uint, from, to int) (*VideoState, error) {
+	_, lesson, err := s.open(ctx, userID, lessonID)
+	if err != nil {
+		return nil, err
+	}
+	if lesson.VideoSeconds == nil {
+		return nil, &NotFoundError{Message: "This material has no video."}
+	}
+	duration := *lesson.VideoSeconds
+	if from < 0 || to <= from || from >= duration {
+		return nil, invalid("to", "The watched range must lie inside the video.")
+	}
+
+	var out VideoState
+	now := s.Now()
+	err = s.Store.Transaction(ctx, func(tx *repositories.Store) error {
+		p, err := lockedProgress(ctx, tx, userID, lesson.ID, now)
+		if err != nil {
+			return err
+		}
+		if p.VideoStartedAt == nil {
+			p.VideoStartedAt = &now
+		}
+
+		p.Watched = mergeSegment(p.Watched, from, min(to, duration))
+		if p.VideoCompletedAt == nil && credited(p, now)*100 >= duration*videoCompletePercent {
+			p.VideoCompletedAt = &now
+		}
+		p.UpdatedAt = now
+		if err := tx.Learn.SaveProgress(ctx, p); err != nil {
+			return fmt.Errorf("save progress: %w", err)
+		}
+		out = videoState(lesson, p, now)
+
+		return recordActivity(ctx, tx, userID, now, s.Location)
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &out, nil
+}
+
+// AnswerResult is what answering a question reveals.
+type AnswerResult struct {
+	Selected    int    `json:"selected"`
+	Correct     bool   `json:"correct"`
+	Explanation string `json:"explanation"`
+}
+
+// QuizQuestion is a question as asked. Result is set once the user has answered it.
+type QuizQuestion struct {
+	ID      uint          `json:"id"`
+	Prompt  string        `json:"prompt"`
+	Options []string      `json:"options"`
+	Result  *AnswerResult `json:"result"`
+}
+
+// quizOpen returns the material only when its video has been watched.
+func (s *LearnService) quizOpen(ctx context.Context, userID, lessonID uint) (*models.Lesson, error) {
+	_, lesson, err := s.open(ctx, userID, lessonID)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := s.Store.Learn.Progress(ctx, userID, lesson.ID)
+	if err != nil && !errors.Is(err, repositories.ErrNotFound) {
+		return nil, fmt.Errorf("progress: %w", err)
+	}
+	if p == nil || (p.VideoCompletedAt == nil && p.CompletedAt == nil) {
+		return nil, &ForbiddenError{Message: msgQuizLocked, Redirect: "/learn/" + strconv.FormatUint(uint64(lesson.ID), 10)}
+	}
+
+	return lesson, nil
+}
+
+// Quiz returns the questions without their keys, except for those already answered.
+func (s *LearnService) Quiz(ctx context.Context, userID, lessonID uint) ([]QuizQuestion, error) {
+	lesson, err := s.quizOpen(ctx, userID, lessonID)
+	if err != nil {
+		return nil, err
 	}
 
 	questions, err := s.Store.Learn.Quiz(ctx, lesson.ID)
 	if err != nil {
 		return nil, fmt.Errorf("quiz: %w", err)
 	}
+	answers, err := s.Store.Learn.Answers(ctx, userID, lesson.ID)
+	if err != nil {
+		return nil, fmt.Errorf("answers: %w", err)
+	}
 
-	out := &LessonDetail{
-		ID: lesson.ID, Title: lesson.Title, Level: lesson.Level, Skill: lesson.Skill, Minutes: lesson.Minutes,
-		Position: lesson.Position, Intro: lesson.Intro, Audio: lesson.Audio, Sections: lesson.Sections,
-		Quiz: make([]QuizQuestion, len(questions)), Done: st.statuses[lesson.ID] == "done",
+	given := make(map[uint]models.LessonQuizAnswer, len(answers))
+	for _, a := range answers {
+		given[a.QuestionID] = a
 	}
-	if out.Sections == nil {
-		out.Sections = []models.LessonSection{}
-	}
+
+	out := make([]QuizQuestion, len(questions))
 	for i, q := range questions {
-		out.Quiz[i] = QuizQuestion{ID: q.ID, Prompt: q.Prompt, Options: q.Options}
-	}
-	for i, l := range st.lessons {
-		if l.Level != lesson.Level {
-			continue
-		}
-		out.Total++
-		if l.Position == lesson.Position+1 {
-			out.NextID = &st.lessons[i].ID
+		out[i] = QuizQuestion{ID: q.ID, Prompt: q.Prompt, Options: q.Options}
+		if a, ok := given[q.ID]; ok {
+			out[i].Result = &AnswerResult{Selected: a.Selected, Correct: a.IsCorrect, Explanation: q.Explanation}
 		}
 	}
 
 	return out, nil
 }
 
-// QuizKey is the right option of one question, revealed after submitting.
-type QuizKey struct {
-	QuestionID uint `json:"question_id"`
-	Correct    int  `json:"correct"`
+// QuizReply is the answer's result and where the material now stands.
+type QuizReply struct {
+	AnswerResult
+	Answered  int  `json:"answered"`
+	Total     int  `json:"total"`
+	Completed bool `json:"completed"` // the material is done and the next one is open
 }
 
-// QuizOutcome is the result of a quiz attempt.
-type QuizOutcome struct {
-	Score   int       `json:"score"`
-	Total   int       `json:"total"`
-	Answers []QuizKey `json:"answers"`
-}
-
-// Submit grades the quiz, records progress and the day's activity. answers maps a question id to the picked index.
-func (s *LearnService) Submit(ctx context.Context, userID, lessonID uint, answers map[string]int) (*QuizOutcome, error) {
-	st, err := s.state(ctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("state: %w", err)
-	}
-	lesson, err := st.open(lessonID)
+// Answer grades one question. Sending the same question again returns the first answer's result unchanged.
+// The material completes when three different questions are answered, right or wrong.
+func (s *LearnService) Answer(ctx context.Context, userID, lessonID, questionID uint, selected int) (*QuizReply, error) {
+	lesson, err := s.quizOpen(ctx, userID, lessonID)
 	if err != nil {
 		return nil, err
 	}
 
 	questions, err := s.Store.Learn.Quiz(ctx, lesson.ID)
 	if err != nil {
-		return nil, fmt.Errorf("questions: %w", err)
+		return nil, fmt.Errorf("quiz: %w", err)
+	}
+	i := slices.IndexFunc(questions, func(q models.LessonQuizQuestion) bool { return q.ID == questionID })
+	if i < 0 {
+		return nil, &NotFoundError{Message: "Question not found."}
+	}
+	q := questions[i]
+	if selected < 0 || selected >= len(q.Options) {
+		return nil, invalid("selected", "The selected answer is invalid.")
 	}
 
-	out := &QuizOutcome{Total: len(questions), Answers: make([]QuizKey, len(questions))}
-	for i, q := range questions {
-		picked, answered := answers[strconv.FormatUint(uint64(q.ID), 10)]
-		if !answered {
-			return nil, invalid("answers", "Answer every question.")
-		}
-		if picked < 0 || picked >= len(q.Options) {
-			return nil, invalid("answers", "The answers are invalid.")
-		}
-
-		if picked == q.CorrectIndex {
-			out.Score++
-		}
-		out.Answers[i] = QuizKey{QuestionID: q.ID, Correct: q.CorrectIndex}
-	}
-
+	var out *QuizReply
 	now := s.Now()
-	var completedAt *time.Time
-	if out.Score*quizPassDenom >= len(questions)*quizPassNumerator {
-		completedAt = &now
-	}
-
 	err = s.Store.Transaction(ctx, func(tx *repositories.Store) error {
-		if err := tx.Learn.SaveQuizAttempt(ctx, userID, lesson.ID, out.Score, completedAt, now); err != nil {
-			return fmt.Errorf("save progress: %w", err)
+		p, err := lockedProgress(ctx, tx, userID, lesson.ID, now) // serialises two answers arriving together
+		if err != nil {
+			return err
+		}
+
+		err = tx.Learn.SaveAnswer(ctx, &models.LessonQuizAnswer{
+			UserID: userID, QuestionID: q.ID, Selected: selected, IsCorrect: selected == q.CorrectIndex, AnsweredAt: now,
+		})
+		if err != nil {
+			return fmt.Errorf("save answer: %w", err)
+		}
+		answers, err := tx.Learn.Answers(ctx, userID, lesson.ID)
+		if err != nil {
+			return fmt.Errorf("answers: %w", err)
+		}
+
+		if p.CompletedAt == nil && len(answers) >= quizQuestions {
+			p.CompletedAt, p.UpdatedAt = &now, now
+			if err := tx.Learn.SaveProgress(ctx, p); err != nil {
+				return fmt.Errorf("complete material: %w", err)
+			}
+		}
+
+		for _, a := range answers {
+			if a.QuestionID == q.ID {
+				out = &QuizReply{
+					AnswerResult: AnswerResult{Selected: a.Selected, Correct: a.IsCorrect, Explanation: q.Explanation},
+					Answered:     len(answers), Total: len(questions), Completed: p.CompletedAt != nil,
+				}
+			}
 		}
 
 		return recordActivity(ctx, tx, userID, now, s.Location)
 	})
-	if err != nil {
-		return nil, fmt.Errorf("save: %w", err)
-	}
 
-	return out, nil
+	return out, err
 }

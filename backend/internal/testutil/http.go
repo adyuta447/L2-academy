@@ -114,11 +114,6 @@ func NewApp(t *testing.T) *App {
 	gin.DefaultWriter = io.Discard                                                                         // the access log would bury real failures
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))) // one line per request would too
 
-	db := Reset(t)
-	if err := seed.Run(context.Background(), db, seed.Options{}); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-
 	clock := NewClock()
 	tokens, err := auth.NewTokens(testSecret)
 	if err != nil {
@@ -131,6 +126,11 @@ func NewApp(t *testing.T) *App {
 	}
 	t.Cleanup(func() { _ = files.Close() })
 
+	db := Reset(t)
+	if err := seed.Run(context.Background(), db, seed.Options{Storage: files}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
 	outbox := &Outbox{}
 	cfg := config.Config{
 		AppEnv: "test", AppURL: TestOrigin, AllowedOrigin: TestOrigin, JWTSecret: testSecret,
@@ -138,7 +138,10 @@ func NewApp(t *testing.T) *App {
 	}
 	ct := controllers.New(repositories.New(db), cfg, tokens.WithClock(clock.Now), outbox, middleware.NewLimits(), files)
 
-	return &App{T: t, DB: db, Router: router.New(ct), Controller: ct, Clock: clock, Outbox: outbox}
+	app := &App{T: t, DB: db, Router: router.New(ct), Controller: ct, Clock: clock, Outbox: outbox}
+	app.Grant("siswa2@l2-academy.test") // seeded without a plan; tests about access remove it with Revoke
+
+	return app
 }
 
 // Opt adjusts a request before it is served.
@@ -249,4 +252,25 @@ func (a *App) Login(email string) []*http.Cookie {
 	}
 
 	return r.Result().Cookies()
+}
+
+// Grant gives the account a subscription to everything, long enough to outlast any clock a test moves.
+func (a *App) Grant(email string) {
+	a.T.Helper()
+
+	err := a.DB.Exec(`INSERT INTO access_grants (user_id, kind, plan, starts_at, ends_at)
+		SELECT id, 'subscription', 'Test', ?, ? FROM users WHERE email = ?`,
+		a.Clock.Now().Add(-time.Hour), a.Clock.Now().AddDate(10, 0, 0), email).Error
+	if err != nil {
+		a.T.Fatalf("grant %s: %v", email, err)
+	}
+}
+
+// Revoke removes every grant of the account.
+func (a *App) Revoke(email string) {
+	a.T.Helper()
+
+	if err := a.DB.Exec(`DELETE FROM access_grants WHERE user_id = (SELECT id FROM users WHERE email = ?)`, email).Error; err != nil {
+		a.T.Fatalf("revoke %s: %v", email, err)
+	}
 }

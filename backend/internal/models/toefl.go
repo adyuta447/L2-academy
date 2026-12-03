@@ -11,8 +11,10 @@ type Tryout struct {
 	StartAt     *time.Time `gorm:"index:tryouts_is_active_idx,priority:2"`
 	EndAt       *time.Time `gorm:"check:tryouts_check,start_at IS NULL OR end_at IS NULL OR end_at > start_at"`
 	IsActive    bool       `gorm:"not null;default:false;index:tryouts_is_active_idx,priority:1"`
-	CreatedAt   time.Time  `gorm:"not null;default:now()"`
-	UpdatedAt   time.Time  `gorm:"not null;default:now()"`
+	// SectionOrder lists the section kinds in sitting order; empty means the sections' own positions.
+	SectionOrder []string  `gorm:"type:jsonb;serializer:json"`
+	CreatedAt    time.Time `gorm:"not null;default:now()"`
+	UpdatedAt    time.Time `gorm:"not null;default:now()"`
 }
 
 // TableName implements gorm's Tabler.

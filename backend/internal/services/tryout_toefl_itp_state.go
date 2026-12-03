@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/l2-academy/backend/internal/models"
@@ -169,7 +170,7 @@ func (s *TryoutToeflItpService) buildState(ctx context.Context, tx *repositories
 		return nil, err
 	}
 
-	secs, err := sectionsOf(ctx, tx, sess.TryoutID)
+	secs, err := sessionSections(ctx, tx, sess)
 	if err != nil {
 		return nil, err
 	}
@@ -304,12 +305,10 @@ func notAcceptingAnswers(sess *models.TryoutToeflItpSession) error {
 
 // SaveAnswer autosaves one question and returns the seconds left in the section (R3, R4).
 func (s *TryoutToeflItpService) SaveAnswer(ctx context.Context, userID uint, token string, a Answer, currentIndex int) (remaining int, err error) {
-	err = s.withSession(ctx, userID, token, func(tx *repositories.Store, sess *models.TryoutToeflItpSession) error {
-		if err := notAcceptingAnswers(sess); err != nil {
-			return err
-		}
+	var refused error // returned after the commit, so the signal about a late answer is not rolled back with it
 
-		secs, err := sectionsOf(ctx, tx, sess.TryoutID)
+	err = s.withSession(ctx, userID, token, func(tx *repositories.Store, sess *models.TryoutToeflItpSession) error {
+		secs, err := sessionSections(ctx, tx, sess)
 		if err != nil {
 			return err
 		}
@@ -319,11 +318,18 @@ func (s *TryoutToeflItpService) SaveAnswer(ctx context.Context, userID uint, tok
 			return fmt.Errorf("find question: %w", err)
 		}
 
-		switch {
-		case sectionID == 0:
-			return invalid("question_id", "The selected question id is invalid.")
-		case sectionID != secs[sess.CurrentSection-1].ID:
-			return &ConflictError{Message: "This question is not in the active section."}
+		if sess.Status != StatusInProgress || sectionID != secs[sess.CurrentSection-1].ID {
+			switch refused = notAcceptingAnswers(sess); {
+			case refused != nil:
+			case sectionID == 0:
+				refused = invalid("question_id", "The selected question id is invalid.")
+			case slices.ContainsFunc(sess.SectionLog, func(o models.SectionOutcome) bool { return o.SectionID == sectionID && o.Outcome == ReasonTimeUp }):
+				refused = &ConflictError{Message: "The time for that section is over.", Redirect: sittingURL(sess.Token)}
+			default:
+				refused = &ConflictError{Message: "This question is not in the active section."}
+			}
+
+			return s.flagLate(ctx, tx, sess, secs, []Answer{a})
 		}
 
 		if err := s.upsert(ctx, tx, sess, a); err != nil {
@@ -337,6 +343,9 @@ func (s *TryoutToeflItpService) SaveAnswer(ctx context.Context, userID uint, tok
 
 		return nil
 	})
+	if err == nil {
+		err = refused
+	}
 
 	return remaining, err
 }
@@ -383,7 +392,7 @@ func (s *TryoutToeflItpService) NextSection(ctx context.Context, userID uint, to
 			return finished(sess.Token)
 		}
 
-		secs, err := sectionsOf(ctx, tx, sess.TryoutID)
+		secs, err := sessionSections(ctx, tx, sess)
 		if err != nil {
 			return err
 		}
@@ -391,13 +400,24 @@ func (s *TryoutToeflItpService) NextSection(ctx context.Context, userID uint, to
 		current := secs[sess.CurrentSection-1]
 		switch {
 		case sectionID != current.ID: // stale or repeated click: report where the session is
+			if err := s.flagLate(ctx, tx, sess, secs, answers); err != nil {
+				return err
+			}
 		case sess.Status == StatusInProgress && sess.CurrentSection == totalSections:
 			return &ConflictError{Message: "This is the last section. Finish the test instead."}
 		case sess.Status == StatusInProgress:
 			if err := s.applyBatch(ctx, tx, sess, secs, answers); err != nil {
 				return err
 			}
-			if err := s.set(ctx, tx, sess, map[string]any{"status": StatusSectionBreak}); err != nil {
+			now := s.Now()
+			log, err := logged(sess, ended(current, ReasonSubmitted, now))
+			if err != nil {
+				return err
+			}
+			err = s.set(ctx, tx, sess, map[string]any{
+				"status": StatusSectionBreak, "section_deadline_at": now.Add(BreakSeconds * time.Second), "section_log": log,
+			})
+			if err != nil {
 				return err
 			}
 		default: // section_break: start the next section with a fresh timer
@@ -425,17 +445,37 @@ func (s *TryoutToeflItpService) NextSection(ctx context.Context, userID uint, to
 	return out, err
 }
 
+// closeSection logs how the running section ends; during a break it was already logged.
+func (s *TryoutToeflItpService) closeSection(ctx context.Context, tx *repositories.Store, sess *models.TryoutToeflItpSession, secs []models.TryoutSection, outcome string) error {
+	if sess.Status != StatusInProgress {
+		return nil
+	}
+	log, err := logged(sess, ended(secs[sess.CurrentSection-1], outcome, s.Now()))
+	if err != nil {
+		return err
+	}
+
+	return s.set(ctx, tx, sess, map[string]any{"section_log": log})
+}
+
 // Finish submits the test (R6). A finished session answers the same way again.
 func (s *TryoutToeflItpService) Finish(ctx context.Context, userID uint, token string, answers []Answer) (*FinishResult, error) {
 	var out *FinishResult
 
 	err := s.withSession(ctx, userID, token, func(tx *repositories.Store, sess *models.TryoutToeflItpSession) error {
+		secs, err := sessionSections(ctx, tx, sess)
+		if err != nil {
+			return err
+		}
+		if err := s.flagLate(ctx, tx, sess, secs, answers); err != nil {
+			return err
+		}
+
 		if sess.Status != StatusCompleted {
-			secs, err := sectionsOf(ctx, tx, sess.TryoutID)
-			if err != nil {
+			if err := s.applyBatch(ctx, tx, sess, secs, answers); err != nil {
 				return err
 			}
-			if err := s.applyBatch(ctx, tx, sess, secs, answers); err != nil {
+			if err := s.closeSection(ctx, tx, sess, secs, ReasonSubmitted); err != nil {
 				return err
 			}
 			if err := s.finalize(ctx, tx, sess, ReasonSubmitted, s.Now()); err != nil {
@@ -460,7 +500,7 @@ func (s *TryoutToeflItpService) RecordEvent(ctx context.Context, userID uint, to
 			return finished(sess.Token)
 		}
 
-		total, err := tx.TryoutToeflItp.CountEvents(ctx, sess.ID)
+		total, err := tx.TryoutToeflItp.CountEvents(ctx, sess.ID, false)
 		if err != nil {
 			return fmt.Errorf("count events: %w", err)
 		}
@@ -480,7 +520,7 @@ func (s *TryoutToeflItpService) RecordEvent(ctx context.Context, userID uint, to
 				return invalid("stimulus_id", "The stimulus id field is required.")
 			}
 
-			secs, err := sectionsOf(ctx, tx, sess.TryoutID)
+			secs, err := sessionSections(ctx, tx, sess)
 			if err != nil {
 				return err
 			}
@@ -511,6 +551,13 @@ func (s *TryoutToeflItpService) RecordEvent(ctx context.Context, userID uint, to
 
 		out = &EventResult{Strikes: strikes, MaxStrikes: MaxStrikes}
 		if strike && strikes >= MaxStrikes {
+			secs, err := sessionSections(ctx, tx, sess)
+			if err != nil {
+				return err
+			}
+			if err := s.closeSection(ctx, tx, sess, secs, ReasonAntiCheat); err != nil {
+				return err
+			}
 			if err := s.finalize(ctx, tx, sess, ReasonAntiCheat, s.Now()); err != nil {
 				return err
 			}
@@ -543,7 +590,7 @@ func (s *TryoutToeflItpService) AudioStimulus(ctx context.Context, userID uint, 
 				return err
 			}
 
-			secs, err := sectionsOf(ctx, tx, sess.TryoutID)
+			secs, err := sessionSections(ctx, tx, sess)
 			if err != nil {
 				return err
 			}

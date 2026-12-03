@@ -82,6 +82,7 @@ func userByEmail(t *testing.T, app *testutil.App, email string) models.User {
 
 func TestShowProfile(t *testing.T) {
 	app := testutil.NewApp(t)
+	app.Revoke(student2)
 
 	d := app.Do(http.MethodGet, "/api/profile", nil, asUser(app, student)).Data()
 	acc := d["access"].(map[string]any)
@@ -323,8 +324,8 @@ func TestSecuritySettings(t *testing.T) {
 func TestUpdatePassword(t *testing.T) {
 	app := testutil.NewApp(t)
 
-	deviceA := app.Login(student)
 	deviceB := app.Login(student)
+	deviceA := app.Login(student) // the newer login is the only one that still works
 	asA := testutil.WithCookies(deviceA...)
 
 	change := func(current, pw, confirm string) *testutil.Resp {

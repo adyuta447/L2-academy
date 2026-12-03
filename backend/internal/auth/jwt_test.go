@@ -33,7 +33,7 @@ func TestAccessTokenRoundTrip(t *testing.T) {
 	now := time.Date(2026, 12, 2, 8, 0, 0, 0, time.UTC)
 	tok := newTestTokens(t, now)
 
-	raw, exp, err := tok.IssueAccess(&models.User{ID: 42, Role: models.RoleAdmin})
+	raw, exp, err := tok.IssueAccess(&models.User{ID: 42, Role: models.RoleAdmin}, "session-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestAccessTokenRoundTrip(t *testing.T) {
 func TestParseAccessRejects(t *testing.T) {
 	now := time.Date(2026, 12, 2, 8, 0, 0, 0, time.UTC)
 	tok := newTestTokens(t, now)
-	good, _, err := tok.IssueAccess(&models.User{ID: 1, Role: models.RoleUser})
+	good, _, err := tok.IssueAccess(&models.User{ID: 1, Role: models.RoleUser}, "session-1")
 	if err != nil {
 		t.Fatal(err)
 	}

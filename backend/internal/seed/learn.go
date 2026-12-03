@@ -1,6 +1,7 @@
 package seed
 
 import (
+	_ "embed"
 	"fmt"
 	"time"
 
@@ -47,16 +48,20 @@ var lessonSections = []models.LessonSection{
 }
 
 var quizSeeds = []struct {
-	prompt  string
-	options []string
-	correct int
+	prompt      string
+	options     []string
+	correct     int
+	explanation string
 }{
 	{"What is the main idea of a talk usually tied to?",
-		[]string{"The first example the speaker gives", "The point the speaker keeps returning to", "The longest sentence in the talk", "The last word the speaker says"}, 1},
+		[]string{"The first example the speaker gives", "The point the speaker keeps returning to", "The longest sentence in the talk", "The last word the speaker says"}, 1,
+		"The main idea is the point everything else supports, so the speaker comes back to it."},
 	{`A speaker says "The key thing to remember is..." What should you do?`,
-		[]string{"Ignore it, it is filler", "Write down the number that follows", "Treat what follows as a likely main point", "Wait for the next speaker"}, 2},
+		[]string{"Ignore it, it is filler", "Write down the number that follows", "Treat what follows as a likely main point", "Wait for the next speaker"}, 2,
+		"That phrase announces that an important point follows."},
 	{"Which answer choice is usually a trap in main idea questions?",
-		[]string{"A choice that is true but only covers one detail", "A choice that sums up the whole talk", "A choice that uses simple words", "A choice that repeats the question"}, 0},
+		[]string{"A choice that is true but only covers one detail", "A choice that sums up the whole talk", "A choice that uses simple words", "A choice that repeats the question"}, 0,
+		"A true detail can still be wrong when the question asks about the whole talk."},
 }
 
 func seedLessons(tx *gorm.DB) error {
@@ -72,7 +77,7 @@ func seedLessons(tx *gorm.DB) error {
 			})
 
 			for qi, q := range quizSeeds {
-				questions = append(questions, models.LessonQuizQuestion{LessonID: id, Position: qi + 1, Prompt: q.prompt, Options: q.options, CorrectIndex: q.correct})
+				questions = append(questions, models.LessonQuizQuestion{LessonID: id, Position: qi + 1, Prompt: q.prompt, Options: q.options, CorrectIndex: q.correct, Explanation: q.explanation})
 			}
 		}
 	}
@@ -92,7 +97,7 @@ func seedLessons(tx *gorm.DB) error {
 
 	err = tx.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "lesson_id"}, {Name: "position"}},
-		DoUpdates: clause.AssignmentColumns([]string{"prompt", "options", "correct_index"}),
+		DoUpdates: clause.AssignmentColumns([]string{"prompt", "options", "correct_index", "explanation"}),
 	}).Create(&questions).Error
 	if err != nil {
 		return fmt.Errorf("upsert quiz questions: %w", err)
@@ -104,15 +109,15 @@ func seedLessons(tx *gorm.DB) error {
 func seedPosts(tx *gorm.DB, now time.Time) error {
 	posts := []models.Post{
 		{Slug: "listening-habits", Title: "Five habits that lift your listening score", Excerpt: "Short daily drills beat long weekend sessions.",
-			Category: "Listening", Image: "/images/landing/1.jpg", Alt: "A student working on a laptop", IsFeatured: true, PublishedAt: now.AddDate(0, 0, -1)},
+			Body: "Development article body.", Category: "Listening", Image: "/images/landing/1.jpg", Alt: "A student working on a laptop", IsFeatured: true, PublishedAt: now.AddDate(0, 0, -1)},
 		{Slug: "toefl-structure", Title: "How the TOEFL ITP structure section works", Excerpt: "What each question type is really testing.",
-			Category: "TOEFL ITP", Image: "/images/landing/5.jpg", Alt: "A laptop on a wooden desk", IsFeatured: true, PublishedAt: now.AddDate(0, 0, -2)},
+			Body: "Development article body.", Category: "TOEFL ITP", Image: "/images/landing/5.jpg", Alt: "A laptop on a wooden desk", IsFeatured: true, PublishedAt: now.AddDate(0, 0, -2)},
 	}
 
 	// published_at is left alone on conflict so re-seeding never reshuffles the order.
 	err := tx.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "slug"}},
-		DoUpdates: clause.AssignmentColumns([]string{"title", "excerpt", "category", "image", "alt", "is_featured"}),
+		DoUpdates: clause.AssignmentColumns([]string{"title", "excerpt", "category", "image", "alt", "is_featured", "body"}),
 	}).Create(&posts).Error
 	if err != nil {
 		return fmt.Errorf("upsert posts: %w", err)
@@ -133,8 +138,8 @@ func seedDemoLearner(tx *gorm.DB, opts Options) error {
 
 	// A1, A2 and the first three B1 lessons are done; 304 is the one being worked on.
 	err = tx.Exec(`
-		INSERT INTO lesson_progress (user_id, lesson_id, last_viewed_at, quiz_attempts, best_score, completed_at, updated_at)
-		SELECT ?, id, ?, 1, 3, ?, ? FROM lessons WHERE level IN ('A1', 'A2') OR (level = 'B1' AND position <= 3)
+		INSERT INTO lesson_progress (user_id, lesson_id, last_viewed_at, completed_at, updated_at)
+		SELECT ?, id, ?, ?, ? FROM lessons WHERE level IN ('A1', 'A2') OR (level = 'B1' AND position <= 3)
 		ON CONFLICT DO NOTHING`, user.ID, now.AddDate(0, 0, -1), now.AddDate(0, 0, -1), now).Error
 	if err != nil {
 		return fmt.Errorf("seed progress: %w", err)
@@ -148,9 +153,9 @@ func seedDemoLearner(tx *gorm.DB, opts Options) error {
 	}
 
 	err = tx.Exec(`
-		INSERT INTO access_grants (user_id, kind, plan, ends_at)
-		SELECT ?, 'subscription', 'Pro D', ? WHERE NOT EXISTS (SELECT 1 FROM access_grants WHERE user_id = ?)`,
-		user.ID, now.AddDate(0, 3, 0), user.ID).Error
+		INSERT INTO access_grants (user_id, kind, plan, starts_at, ends_at)
+		SELECT ?, 'subscription', 'Pro D', ?, ? WHERE NOT EXISTS (SELECT 1 FROM access_grants WHERE user_id = ?)`,
+		user.ID, now.AddDate(0, -3, 0), now.AddDate(0, 3, 0), user.ID).Error
 	if err != nil {
 		return fmt.Errorf("seed access: %w", err)
 	}
@@ -177,3 +182,32 @@ func seedDemoLearner(tx *gorm.DB, opts Options) error {
 }
 
 const activityDays = 140
+
+// The placeholder is a four-second black clip, so development has materials that can be watched and completed.
+const (
+	placeholderVideoKey     = "video/placeholder.mp4"
+	placeholderVideoSeconds = 4
+)
+
+//go:embed data/placeholder.mp4
+var placeholderVideo []byte
+
+// seededLessonIDs are the ids seedLessons writes.
+func seededLessonIDs() []uint {
+	var ids []uint
+	for li, level := range lessonSeeds {
+		for i := range level {
+			ids = append(ids, uint((li+1)*100+i+1))
+		}
+	}
+
+	return ids
+}
+
+// publishDevLessons gives seeded materials without a video the placeholder and publishes them. Never runs in
+// production, and never touches a material that already has a video.
+func publishDevLessons(tx *gorm.DB) error {
+	return tx.Model(&models.Lesson{}).
+		Where("id IN ? AND video_path IS NULL AND skill IN ?", seededLessonIDs(), models.MaterialSkills).
+		Updates(map[string]any{"video_path": placeholderVideoKey, "video_seconds": placeholderVideoSeconds, "published": true}).Error
+}

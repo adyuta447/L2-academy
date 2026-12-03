@@ -444,6 +444,7 @@ func TestSharedPlaceholderAudioSurvivesUntilItsLastUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.DB.Exec(`UPDATE stimuli SET audio_path = ? WHERE kind = 'audio'`, key)
+	app.DB.Exec(`DELETE FROM tryout_toefl_itp_sessions`) // content with attempts is fixed
 
 	exists := func() bool { _, err := app.Controller.Storage.Open(key); return err == nil }
 	tid := seededTryoutID(t, app)
@@ -607,7 +608,7 @@ func TestAdminQuestionRules(t *testing.T) {
 	}
 }
 
-// Once a test has attempts only the wording and the explanation may change (A-13).
+// Once a test has attempts its content is fixed (A-13); a duplicate is how it gets updated.
 func TestAdminQuestionsAreFrozenAfterAttempts(t *testing.T) {
 	app := testutil.NewApp(t)
 	as := adminOpt(app)
@@ -634,26 +635,43 @@ func TestAdminQuestionsAreFrozenAfterAttempts(t *testing.T) {
 	if q.AnswerKey == "A" {
 		other = "B"
 	}
-	const msg = "This test already has attempts. Only the wording and explanation can change."
+	const msg = "This test already has attempts, so its content is fixed. Duplicate it to make changes."
 
-	if r := app.Do(http.MethodPut, one, body(map[string]any{"answer_key": other}), as); r.Code != 409 || r.Data()["message"] != msg {
-		t.Errorf("changing the key = %d %s, want 409", r.Code, r.Body)
-	}
-	if r := app.Do(http.MethodPut, one, body(map[string]any{"part": "written_expression", "prompt": "[A]a[/A] [B]b[/B] [C]c[/C] [D]d[/D]"}), as); r.Code != 409 {
-		t.Errorf("changing the part = %d, want 409", r.Code)
+	for name, change := range map[string]map[string]any{"key": {"answer_key": other}, "wording": {"prompt": "Reworded _____ prompt.", "explanation": "x"}} {
+		if r := app.Do(http.MethodPut, one, body(change), as); r.Code != 409 || r.Data()["message"] != msg {
+			t.Errorf("changing the %s = %d %s, want 409", name, r.Code, r.Body)
+		}
 	}
 	if r := app.Do(http.MethodDelete, one, nil, as); r.Code != 409 || r.Data()["message"] != msg {
 		t.Errorf("delete = %d, want 409", r.Code)
 	}
-
-	// Wording and explanation are still editable.
-	if r := app.Do(http.MethodPut, one, body(map[string]any{"prompt": "Reworded _____ prompt.", "explanation": "Better words."}), as); r.Code != 200 {
-		t.Errorf("reword = %d %s", r.Code, r.Body)
-	}
 	var after models.Question
 	app.DB.First(&after, q.ID)
-	if after.Prompt != "Reworded _____ prompt." || after.AnswerKey != q.AnswerKey {
+	if after.Prompt != q.Prompt || after.AnswerKey != q.AnswerKey {
 		t.Errorf("stored question = %+v", after)
+	}
+
+	dup := app.Do(http.MethodPost, fmt.Sprintf("/api/admin/tryouts/%d/duplicate", tid), map[string]any{"code": "ITP-SIM-02"}, as)
+	if dup.Code != 201 {
+		t.Fatalf("duplicate = %d %s", dup.Code, dup.Body)
+	}
+	copyID := int(dup.Data()["tryout"].(map[string]any)["id"].(float64))
+	var copied, strays int
+	app.DB.Raw(`SELECT count(*) FROM questions q JOIN tryout_sections s ON s.id = q.section_id WHERE s.tryout_id = ?`, copyID).Scan(&copied)
+	app.DB.Raw(`SELECT count(*) FROM questions q JOIN tryout_sections s ON s.id = q.section_id JOIN stimuli st ON st.id = q.stimulus_id
+	            WHERE s.tryout_id = ? AND st.section_id <> q.section_id`, copyID).Scan(&strays)
+	if copied != 140 || strays != 0 {
+		t.Errorf("copy holds %d questions, %d pointing at the original's stimuli", copied, strays)
+	}
+	if r := app.Do(http.MethodPost, fmt.Sprintf("/api/admin/tryouts/%d/duplicate", tid), map[string]any{"code": "ITP-SIM-02"}, as); r.Code != 422 {
+		t.Errorf("a taken code = %d, want 422", r.Code)
+	}
+	order := fmt.Sprintf("/api/admin/tryouts/%d/section-order", copyID)
+	if r := app.Do(http.MethodPut, order, map[string]any{"order": []string{"reading", "reading", "listening"}}, as); r.Code != 422 {
+		t.Errorf("bad order = %d, want 422", r.Code)
+	}
+	if r := app.Do(http.MethodPut, order, map[string]any{"order": []string{"listening", "reading", "structure"}}, as); r.Code != 200 {
+		t.Errorf("order = %d %s", r.Code, r.Body)
 	}
 
 	// The same rule covers the stimulus, and the tryout cannot be deleted at all.
@@ -666,8 +684,8 @@ func TestAdminQuestionsAreFrozenAfterAttempts(t *testing.T) {
 	if r := app.Do(http.MethodDelete, fmt.Sprintf("/api/admin/tryouts/%d", tid), nil, as); r.Code != 409 || r.Data()["message"] != "This test already has attempts. Deactivate it instead." {
 		t.Errorf("delete tryout with attempts = %d %s", r.Code, r.Body)
 	}
-	if n := countRows(app, "questions"); n != 140 {
-		t.Errorf("%d questions left, want 140", n)
+	if n := countRows(app, "questions"); n != 280 {
+		t.Errorf("%d questions left, want 140 and their 140 copies", n)
 	}
 	if r := app.Do(http.MethodGet, fmt.Sprintf("/api/admin/tryouts/%d/sections", tid), nil, as); r.Data()["tryout"].(map[string]any)["has_sessions"] != true {
 		t.Error("has_sessions should be true")

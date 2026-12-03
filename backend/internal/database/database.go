@@ -56,6 +56,21 @@ BEGIN
 	END LOOP;
 END $$`
 
+// dropOutdated removes what AutoMigrate would neither change nor drop: constraints and indexes whose definition moved.
+const dropOutdated = `
+DO $$
+BEGIN
+	-- materials are ordered per skill now, so (level, position) is no longer unique
+	IF to_regclass('lessons_level_position_key') IS NOT NULL THEN
+		ALTER TABLE lessons DROP CONSTRAINT IF EXISTS lessons_level_position_key;
+		DROP INDEX IF EXISTS lessons_level_position_key;
+	END IF;
+	-- the event types grew; the check has a new name, so only the old one goes
+	IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tryout_toefl_itp_events_type_check') THEN
+		ALTER TABLE tryout_toefl_itp_events DROP CONSTRAINT tryout_toefl_itp_events_type_check;
+	END IF;
+END $$`
+
 // Migrate creates missing tables, columns, indexes and constraints with GORM AutoMigrate.
 // It never drops a column, so removing a model field leaves the data in place.
 func Migrate(db *gorm.DB) error {
@@ -64,14 +79,18 @@ func Migrate(db *gorm.DB) error {
 		if err := tx.Exec(renameExamTables).Error; err != nil {
 			return fmt.Errorf("rename exam tables: %w", err)
 		}
+		if err := tx.Exec(dropOutdated).Error; err != nil {
+			return fmt.Errorf("drop outdated constraints: %w", err)
+		}
 
 		return tx.AutoMigrate(
 			&models.User{}, &models.RefreshToken{}, &models.PasswordResetToken{},
-			&models.Lesson{}, &models.LessonQuizQuestion{}, &models.LessonProgress{},
+			&models.Lesson{}, &models.LessonQuizQuestion{}, &models.LessonProgress{}, &models.LessonQuizAnswer{},
 			&models.ActivityDay{}, &models.AccessGrant{}, &models.Post{},
 			&models.Tryout{}, &models.TryoutSection{}, &models.Stimulus{}, &models.Question{},
 			&models.TryoutToeflItpSession{}, &models.TryoutToeflItpAnswer{}, &models.TryoutToeflItpEvent{},
 			&models.ScoreConversion{}, &models.CefrCutScore{},
+			&models.PracticeSet{}, &models.PracticeQuestion{}, &models.PracticeAttempt{},
 		)
 	})
 	if err != nil {

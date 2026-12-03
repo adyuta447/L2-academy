@@ -34,6 +34,10 @@ func TestRoleComesFromTheDatabaseNotTheToken(t *testing.T) {
 	if err := db.Where("email = ?", "siswa1@l2-academy.test").Take(&student).Error; err != nil {
 		t.Fatal(err)
 	}
+	sid := auth.NewSessionID()
+	if err := db.Model(&student).UpdateColumn("session_id", sid).Error; err != nil {
+		t.Fatal(err)
+	}
 
 	r := gin.New()
 	r.GET("/admin", middleware.Authenticate(&services.AuthService{Store: repositories.New(db), Tokens: tokens}), middleware.RequireAuth(), middleware.RequireRole(models.RoleAdmin),
@@ -50,7 +54,7 @@ func TestRoleComesFromTheDatabaseNotTheToken(t *testing.T) {
 
 	forged := student
 	forged.Role = models.RoleAdmin // a token that claims admin for a user who is a student in the database
-	forgedToken, _, err := tokens.IssueAccess(&forged)
+	forgedToken, _, err := tokens.IssueAccess(&forged, sid)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +62,7 @@ func TestRoleComesFromTheDatabaseNotTheToken(t *testing.T) {
 		t.Errorf("claim=admin, db=user: %d, want 403", code)
 	}
 
-	honest, _, err := tokens.IssueAccess(&student)
+	honest, _, err := tokens.IssueAccess(&student, sid)
 	if err != nil {
 		t.Fatal(err)
 	}

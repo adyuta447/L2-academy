@@ -49,13 +49,7 @@ func currentStreak(counts map[string]int, today time.Time) int {
 
 // longestStreak is the longest run of consecutive active days in the whole history.
 func longestStreak(counts map[string]int) int {
-	var days []string
-	for d, n := range counts {
-		if n > 0 {
-			days = append(days, d)
-		}
-	}
-	slices.Sort(days) // ISO dates sort chronologically
+	days := activeDates(counts)
 
 	best, run := 0, 0
 	var prev time.Time
@@ -76,6 +70,19 @@ func longestStreak(counts map[string]int) int {
 	return best
 }
 
+// activeDates lists every day with learning activity, oldest first.
+func activeDates(counts map[string]int) []string {
+	days := make([]string, 0, len(counts))
+	for d, n := range counts {
+		if n > 0 {
+			days = append(days, d)
+		}
+	}
+	slices.Sort(days) // ISO dates sort chronologically
+
+	return days
+}
+
 // activityWindow returns the per-day counts of the last n days ending today, oldest first.
 func activityWindow(counts map[string]int, today time.Time, n int) []int {
 	out := make([]int, n)
@@ -88,8 +95,9 @@ func activityWindow(counts map[string]int, today time.Time, n int) []int {
 
 // Dashboard is the whole page.
 type Dashboard struct {
-	Level    *string `json:"level"`
-	Progress struct {
+	Level        *string `json:"level"` // null until the placement test is taken; "A1" is a result
+	PretestTaken bool    `json:"pretest_taken"`
+	Progress     struct {
 		MaterialsDone  int64 `json:"materials_done"`
 		MaterialsTotal int64 `json:"materials_total"`
 		PracticesDone  int64 `json:"practices_done"`
@@ -97,9 +105,10 @@ type Dashboard struct {
 		MockTestsDone  int64 `json:"mock_tests_done"`
 	} `json:"progress"`
 	Streak struct {
-		Current  int   `json:"current"`
-		Longest  int   `json:"longest"`
-		Activity []int `json:"activity"`
+		Current     int      `json:"current"`
+		Longest     int      `json:"longest"`
+		Activity    []int    `json:"activity"`
+		ActiveDates []string `json:"active_dates"` // in the product's time zone, oldest first
 	} `json:"streak"`
 	Access        *Access        `json:"access"`
 	LastActivity  *LastActivity  `json:"last_activity"`
@@ -107,17 +116,19 @@ type Dashboard struct {
 	Admin         *AdminSummary  `json:"admin"` // null for students
 }
 
-// LastActivity is the lesson the user opened most recently (A-19: only lessons, no practice or mock-test routes exist yet).
+// LastActivity is the material the user opened most recently, finished or not.
 type LastActivity struct {
-	Kind  string `json:"kind"`
-	ID    uint   `json:"id"`
-	Title string `json:"title"`
-	Skill string `json:"skill"`
-	Level string `json:"level"`
+	Kind     string `json:"kind"`
+	ID       uint   `json:"id"`
+	Title    string `json:"title"`
+	Skill    string `json:"skill"`
+	Level    string `json:"level"`
+	OpenedAt string `json:"opened_at"`
 }
 
 // FeaturedPost is a post card.
 type FeaturedPost struct {
+	ID       uint   `json:"id"`
 	Slug     string `json:"slug"`
 	Title    string `json:"title"`
 	Excerpt  string `json:"excerpt"`
@@ -142,16 +153,21 @@ func (s *DashboardService) Show(ctx context.Context, user *models.User) (*Dashbo
 	if out.Level, err = placement(ctx, s.Store, user.ID); err != nil {
 		return nil, fmt.Errorf("level: %w", err)
 	}
+	out.PretestTaken = out.Level != nil
 
 	p := &out.Progress
 	if p.MockTestsDone, err = s.Store.TryoutToeflItp.CountCompletedByUser(ctx, user.ID); err != nil {
 		return nil, fmt.Errorf("mock tests done: %w", err)
 	}
-	if p.MaterialsDone, p.PracticesDone, err = s.Store.Learn.ProgressCounts(ctx, user.ID); err != nil {
+	if p.MaterialsDone, err = s.Store.Learn.ProgressCounts(ctx, user.ID); err != nil {
 		return nil, fmt.Errorf("progress: %w", err)
 	}
-	if p.MaterialsTotal, p.PracticesTotal, err = s.Store.Learn.Totals(ctx); err != nil {
+	if p.MaterialsTotal, err = s.Store.Learn.Totals(ctx); err != nil {
 		return nil, fmt.Errorf("totals: %w", err)
+	}
+	var practicesLeft int64
+	if p.PracticesDone, practicesLeft, p.PracticesTotal, err = s.Store.Practice.PracticeProgress(ctx, user.ID); err != nil {
+		return nil, fmt.Errorf("practice progress: %w", err)
 	}
 
 	counts, err := s.Store.Activity.Days(ctx, user.ID)
@@ -161,9 +177,20 @@ func (s *DashboardService) Show(ctx context.Context, user *models.User) (*Dashbo
 	today := localDate(s.Now(), s.Location)
 	out.Streak.Current, out.Streak.Longest = currentStreak(counts, today), longestStreak(counts)
 	out.Streak.Activity = activityWindow(counts, today, activityDays)
+	out.Streak.ActiveDates = activeDates(counts)
 
-	if out.Access, err = access(ctx, s.Store, user.ID, s.Now()); err != nil {
+	if out.Access, err = access(ctx, s.Store, user.ID, s.Now(), s.Location); err != nil {
 		return nil, fmt.Errorf("access: %w", err)
+	}
+	if a := out.Access; a != nil {
+		// What is left inside the plan: null when no running grant covers that kind of content.
+		if _, ok := a.Coverage[models.FeatureMaterials]; ok {
+			left := p.MaterialsTotal - p.MaterialsDone
+			a.MaterialsRemaining = &left
+		}
+		if _, ok := a.Coverage[models.FeaturePractice]; ok {
+			a.PracticesRemaining = &practicesLeft
+		}
 	}
 
 	lesson, err := s.Store.Learn.LastViewedLesson(ctx, user.ID)
@@ -172,16 +199,18 @@ func (s *DashboardService) Show(ctx context.Context, user *models.User) (*Dashbo
 	case err != nil:
 		return nil, fmt.Errorf("last activity: %w", err)
 	default:
-		out.LastActivity = &LastActivity{Kind: "material", ID: lesson.ID, Title: lesson.Title, Skill: lesson.Skill, Level: lesson.Level}
+		out.LastActivity = &LastActivity{
+			Kind: "material", ID: lesson.ID, Title: lesson.Title, Skill: lesson.Skill, Level: lesson.Level, OpenedAt: formatTime(lesson.LastViewedAt),
+		}
 	}
 
-	posts, err := s.Store.Learn.FeaturedPosts(ctx, featuredPosts)
+	posts, err := s.Store.Learn.FeaturedPosts(ctx, s.Now(), featuredPosts)
 	if err != nil {
 		return nil, fmt.Errorf("posts: %w", err)
 	}
 	out.FeaturedPosts = make([]FeaturedPost, len(posts))
 	for i, post := range posts {
-		out.FeaturedPosts[i] = FeaturedPost{Slug: post.Slug, Title: post.Title, Excerpt: post.Excerpt, Category: post.Category, Image: post.Image, Alt: post.Alt}
+		out.FeaturedPosts[i] = FeaturedPost{ID: post.ID, Slug: post.Slug, Title: post.Title, Excerpt: post.Excerpt, Category: post.Category, Image: post.Image, Alt: post.Alt}
 	}
 
 	if user.IsAdmin() {

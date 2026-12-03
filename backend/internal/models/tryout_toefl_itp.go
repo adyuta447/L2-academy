@@ -30,12 +30,30 @@ type TryoutToeflItpSession struct {
 	CreatedAt            time.Time       `gorm:"not null;default:now()"`
 	UpdatedAt            time.Time       `gorm:"not null;default:now()"`
 
+	// Schedule is the section order and durations fixed at the start; SectionLog records how each one ended.
+	Schedule   []ScheduledSection `gorm:"type:jsonb;serializer:json"`
+	SectionLog []SectionOutcome   `gorm:"type:jsonb;serializer:json"`
+
 	User   *User   `gorm:"constraint:tryout_toefl_itp_sessions_user_id_fkey,OnDelete:CASCADE" json:"-"`
 	Tryout *Tryout `gorm:"constraint:tryout_toefl_itp_sessions_tryout_id_fkey,OnDelete:NO ACTION" json:"-"`
 }
 
 // TableName implements gorm's Tabler.
 func (TryoutToeflItpSession) TableName() string { return "tryout_toefl_itp_sessions" }
+
+// ScheduledSection is one step of an attempt's timetable.
+type ScheduledSection struct {
+	SectionID       uint `json:"section_id"`
+	DurationSeconds int  `json:"duration_seconds"`
+}
+
+// SectionOutcome says how a section of an attempt ended: submitted, time_up or anti_cheat.
+type SectionOutcome struct {
+	SectionID uint      `json:"section_id"`
+	Kind      string    `json:"kind"`
+	Outcome   string    `json:"outcome"`
+	EndedAt   time.Time `json:"ended_at"`
+}
 
 // TryoutToeflItpAnswer is the saved state of one question in one session.
 type TryoutToeflItpAnswer struct {
@@ -57,13 +75,14 @@ type TryoutToeflItpAnswer struct {
 // TableName implements gorm's Tabler.
 func (TryoutToeflItpAnswer) TableName() string { return "tryout_toefl_itp_answers" }
 
-// TryoutToeflItpEvent is an integrity or audio event reported by the client.
+// TryoutToeflItpEvent is an integrity or audio event: reported by the client, or observed by the server (answers
+// aimed at a section that is not open).
 type TryoutToeflItpEvent struct {
 	ID uint `gorm:"primaryKey"`
 	// The partial unique index is what lets each listening audio be played only once.
 	SessionID  uint            `gorm:"not null;index:tryout_toefl_itp_events_session_id_type_idx,priority:1;uniqueIndex:tryout_toefl_itp_events_audio_once_idx,priority:1,where:type = 'audio_play'"`
-	Type       string          `gorm:"type:varchar(32);not null;index:tryout_toefl_itp_events_session_id_type_idx,priority:2;check:tryout_toefl_itp_events_type_check,type IN ('visibility_hidden','window_blur','fullscreen_exit','copy_attempt','paste_attempt','context_menu','audio_play','audio_ended')"`
-	Section    int             `gorm:"type:smallint;not null"` // current_section when the event happened
+	Type       string          `gorm:"type:varchar(32);not null;index:tryout_toefl_itp_events_session_id_type_idx,priority:2;check:tryout_toefl_itp_events_types_check,type IN ('visibility_hidden','window_blur','fullscreen_exit','copy_attempt','paste_attempt','context_menu','audio_play','audio_ended','answer_after_deadline','answer_closed_section')"`
+	Section    int             `gorm:"type:smallint;not null"` // current_section, or for a server signal the section aimed at
 	StimulusID *uint           `gorm:"uniqueIndex:tryout_toefl_itp_events_audio_once_idx,priority:2"`
 	IsStrike   bool            `gorm:"not null;default:false"`
 	Meta       json.RawMessage `gorm:"type:jsonb"` // at most 1 KiB

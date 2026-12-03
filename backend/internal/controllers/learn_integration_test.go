@@ -3,20 +3,21 @@
 package controllers_test
 
 import (
+	"bytes"
+	"fmt"
+	"mime/multipart"
 	"net/http"
-	"strconv"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/l2-academy/backend/internal/models"
 	"github.com/l2-academy/backend/internal/testutil"
 )
 
 const student2 = "siswa2@l2-academy.test"
 
-func asUser(app *testutil.App, email string) testutil.Opt {
-	return testutil.WithCookies(app.Login(email)...)
-}
+// asUser reuses the account's current sign-in: logging in again would end the session other requests hold.
+func asUser(app *testutil.App, email string) testutil.Opt { return as(app, email) }
 
 func statuses(t *testing.T, lessons any) map[int]string {
 	t.Helper()
@@ -43,8 +44,8 @@ func TestLearnIndexForANewStudent(t *testing.T) {
 		t.Errorf("placement=%v level=%v, want null and A1 (A-17)", d["placement"], d["level"])
 	}
 	got := statuses(t, d["lessons"])
-	if got[101] != "current" || got[102] != "locked" || len(got) != 4 {
-		t.Errorf("A1 lessons = %v, want 101 current and the rest locked", got)
+	if got[101] != "current" || got[102] != "current" || got[103] != "current" || len(got) != 3 {
+		t.Errorf("A1 materials = %v, want the first of each skill current (speaking is not a material skill)", got)
 	}
 
 	levels := d["levels"].([]any)
@@ -65,7 +66,7 @@ func TestLearnIndexForTheDemoLearner(t *testing.T) {
 	}
 
 	got := statuses(t, d["lessons"])
-	want := map[int]string{301: "done", 302: "done", 303: "done", 304: "current", 305: "locked", 308: "locked"}
+	want := map[int]string{301: "done", 302: "done", 303: "done", 304: "current", 305: "current", 307: "current", 308: "locked"}
 	for id, s := range want {
 		if got[id] != s {
 			t.Errorf("lesson %d = %q, want %q", id, got[id], s)
@@ -75,7 +76,7 @@ func TestLearnIndexForTheDemoLearner(t *testing.T) {
 	wantLevels := []struct {
 		done, total int
 		locked      bool
-	}{{4, 4, false}, {4, 4, false}, {3, 8, false}, {0, 5, true}, {0, 4, true}}
+	}{{3, 3, false}, {3, 3, false}, {3, 7, false}, {0, 4, true}, {0, 3, true}}
 	for i, w := range wantLevels {
 		l := d["levels"].([]any)[i].(map[string]any)
 		if int(l["done"].(float64)) != w.done || int(l["total"].(float64)) != w.total || l["locked"] != w.locked {
@@ -99,20 +100,23 @@ func TestLearnShow(t *testing.T) {
 	if r.Code != 200 {
 		t.Fatalf("status %d: %s", r.Code, r.Body)
 	}
-	if strings.Contains(r.Body.String(), "correct") {
-		t.Errorf("the lesson response leaks quiz answers: %s", r.Body)
+	if strings.Contains(r.Body.String(), "correct") || strings.Contains(r.Body.String(), "prompt") {
+		t.Errorf("the lesson response leaks the quiz: %s", r.Body)
 	}
 
 	d := r.Data()
 	if d["title"] != "Main idea in short conversations" || d["level"] != "B1" || d["skill"] != "listening" ||
-		d["position"] != 4.0 || d["total"] != 8.0 || d["next_id"] != 305.0 || d["done"] != false || d["audio"] != nil {
+		d["position"] != 4.0 || d["total"] != 3.0 || d["next_id"] != 308.0 || d["done"] != false || d["audio"] != nil {
 		t.Errorf("lesson = %v", d)
 	}
 	if n := len(d["sections"].([]any)); n != 3 {
 		t.Errorf("sections = %d", n)
 	}
-	if n := len(d["quiz"].([]any)); n != 3 {
-		t.Errorf("quiz = %d", n)
+	if q := d["quiz"].(map[string]any); q["unlocked"] != false || q["total"] != 3.0 {
+		t.Errorf("quiz = %v", q)
+	}
+	if v := d["video"].(map[string]any); v["url"] != "/api/learn/304/video" || v["completed"] != false {
+		t.Errorf("video = %v", v)
 	}
 
 	if done := app.Do(http.MethodGet, "/api/learn/301", nil, as).Data(); done["done"] != true {
@@ -128,7 +132,7 @@ func TestLearnShowGuards(t *testing.T) {
 	as := asUser(app, student)
 
 	locked := app.Do(http.MethodGet, "/api/learn/501", nil, as)
-	if locked.Code != 403 || locked.Data()["message"] != "Finish the lessons before this one to unlock it." || locked.Data()["redirect"] != "/learn?level=C1" {
+	if locked.Code != 403 || locked.Data()["message"] != "Finish the material before this one to unlock it." || locked.Data()["redirect"] != "/learn?level=C1" {
 		t.Errorf("locked = %d %s", locked.Code, locked.Body)
 	}
 	for _, id := range []string{"9999", "abc", "0", "-1"} {
@@ -151,129 +155,196 @@ func TestLearnShowRecordsLastViewed(t *testing.T) {
 	}
 }
 
-func quizBody(t *testing.T, app *testutil.App, as testutil.Opt, lesson string, pick func(i int) int) map[string]any {
+// watch reports the whole video of a material, moving the clock far enough for that to be believable.
+func watch(t *testing.T, app *testutil.App, as testutil.Opt, lesson, seconds int) {
 	t.Helper()
 
-	quiz := app.Do(http.MethodGet, "/api/learn/"+lesson, nil, as).Data()["quiz"].([]any)
-	answers := map[string]int{}
-	for i, q := range quiz {
-		answers[strconv.Itoa(int(q.(map[string]any)["id"].(float64)))] = pick(i)
-	}
-
-	return map[string]any{"answers": answers}
-}
-
-func TestLearnQuizFlow(t *testing.T) {
-	app := testutil.NewApp(t)
-	as := asUser(app, student)
-
-	correct := []int{1, 2, 0}
-
-	activityToday := func() (n int) {
-		app.DB.Raw(`SELECT COALESCE(SUM(count), 0) FROM activity_days WHERE user_id = (SELECT id FROM users WHERE email = ?) AND day = CURRENT_DATE`, student).Scan(&n)
-		return n
-	}
-	before := activityToday() // the seeded history already includes a point for today
-
-	// 1 of 3 right: not enough to finish the lesson.
-	r := app.Do(http.MethodPost, "/api/learn/304/quiz", quizBody(t, app, as, "304", func(int) int { return 0 }), as)
-	d := r.Data()
-	if r.Code != 200 || d["score"] != 1.0 || d["total"] != 3.0 {
-		t.Fatalf("first attempt = %d %s", r.Code, r.Body)
-	}
-	for i, a := range d["answers"].([]any) {
-		if int(a.(map[string]any)["correct"].(float64)) != correct[i] {
-			t.Errorf("answer %d correct = %v, want %d", i, a, correct[i])
-		}
-	}
-	if app.Do(http.MethodGet, "/api/learn/304", nil, as).Data()["done"] != false {
-		t.Error("1/3 must not complete the lesson")
-	}
-
-	// 2 of 3 passes (score*3 >= total*2).
-	r = app.Do(http.MethodPost, "/api/learn/304/quiz", quizBody(t, app, as, "304", func(i int) int { return []int{1, 2, 3}[i] }), as)
-	if r.Data()["score"] != 2.0 {
-		t.Fatalf("second attempt = %s", r.Body)
-	}
-	if app.Do(http.MethodGet, "/api/learn/304", nil, as).Data()["done"] != true {
-		t.Error("2/3 must complete the lesson")
-	}
-
-	var p models.LessonProgress
-	if err := app.DB.Where("lesson_id = 304").Take(&p).Error; err != nil {
-		t.Fatal(err)
-	}
-	if p.QuizAttempts != 2 || p.BestScore != 2 || p.CompletedAt == nil {
-		t.Errorf("progress = %+v, want 2 attempts, best 2, completed", p)
-	}
-
-	// A later worse attempt keeps the best score and the completion.
-	app.Do(http.MethodPost, "/api/learn/304/quiz", quizBody(t, app, as, "304", func(int) int { return 3 }), as)
-	app.DB.Where("lesson_id = 304").Take(&p)
-	if p.BestScore != 2 || p.CompletedAt == nil || p.QuizAttempts != 3 {
-		t.Errorf("after a worse attempt: %+v", p)
-	}
-
-	// 305 is now the current lesson.
-	if got := statuses(t, app.Do(http.MethodGet, "/api/learn?level=B1", nil, as).Data()["lessons"]); got[304] != "done" || got[305] != "current" {
-		t.Errorf("after completing 304: %v", got)
-	}
-
-	if got := activityToday() - before; got != 3 {
-		t.Errorf("activity added today = %d, want 3 (one point per submitted quiz)", got)
+	url := fmt.Sprintf("/api/learn/%d/progress", lesson)
+	app.Do(http.MethodGet, fmt.Sprintf("/api/learn/%d", lesson), nil, as)
+	app.Clock.Advance(time.Duration(seconds) * time.Second)
+	if r := app.Do(http.MethodPost, url, map[string]any{"from": 0, "to": seconds}, as); r.Code != 200 || r.Data()["completed"] != true {
+		t.Fatalf("watch %d = %d %s", lesson, r.Code, r.Body)
 	}
 }
 
-func TestLearnQuizValidation(t *testing.T) {
-	app := testutil.NewApp(t)
-	as := asUser(app, student)
-	full := quizBody(t, app, as, "304", func(int) int { return 0 })
-	answers := full["answers"].(map[string]int)
+func questionIDs(t *testing.T, app *testutil.App, as testutil.Opt, lesson int) []int {
+	t.Helper()
 
-	missing := map[string]int{}
-	n := 0
-	for k, v := range answers {
-		if n++; n < len(answers) {
-			missing[k] = v
+	r := app.Do(http.MethodGet, fmt.Sprintf("/api/learn/%d/quiz", lesson), nil, as)
+	if r.Code != 200 {
+		t.Fatalf("quiz %d = %d %s", lesson, r.Code, r.Body)
+	}
+	if strings.Contains(r.Body.String(), "explanation") {
+		t.Fatalf("unanswered questions carry their discussion: %s", r.Body)
+	}
+
+	var ids []int
+	for _, q := range r.Data()["questions"].([]any) {
+		ids = append(ids, int(q.(map[string]any)["id"].(float64)))
+	}
+
+	return ids
+}
+
+// Acceptance: the next material stays closed while the video is unfinished, and while only two questions are
+// answered; the third answer opens it even though one answer was wrong.
+func TestNextMaterialUnlocksAfterVideoAndThreeAnswers(t *testing.T) {
+	app := testutil.NewApp(t)
+	as := asUser(app, student2)
+
+	const first, next, seconds = 101, 201, 4
+	denied := func(when string) {
+		t.Helper()
+		for _, path := range []string{"/api/learn/201", "/api/learn/201/video", "/api/learn/201/quiz"} {
+			if r := app.Do(http.MethodGet, path, nil, as); r.Code != 403 {
+				t.Errorf("%s: GET %s = %d, want 403", when, path, r.Code)
+			}
 		}
 	}
 
-	outOfRange := map[string]int{}
-	for k := range answers {
-		outOfRange[k] = 9
+	denied("before anything")
+	app.Do(http.MethodGet, "/api/learn/101", nil, as)
+	app.Clock.Advance(time.Minute)
+	if r := app.Do(http.MethodPost, "/api/learn/101/progress", map[string]any{"from": 0, "to": 2}, as); r.Data()["completed"] != false {
+		t.Fatalf("half a video = %s", r.Body)
+	}
+	if r := app.Do(http.MethodGet, "/api/learn/101/quiz", nil, as); r.Code != 403 || r.Data()["message"] != "Finish watching the video to unlock the quiz." {
+		t.Errorf("quiz before the video = %d %s", r.Code, r.Body)
+	}
+	denied("video unfinished")
+
+	watch(t, app, as, first, seconds)
+	denied("video watched, nothing answered")
+
+	ids := questionIDs(t, app, as, first)
+	answer := func(q, selected int) map[string]any {
+		t.Helper()
+		r := app.Do(http.MethodPost, fmt.Sprintf("/api/learn/101/quiz/%d", q), map[string]any{"selected": selected}, as)
+		if r.Code != 200 {
+			t.Fatalf("answer = %d %s", r.Code, r.Body)
+		}
+
+		return r.Data()
 	}
 
-	tests := []struct {
-		name      string
-		path      string
-		body      any
-		want      int
-		wantField string
-	}{
-		{"missing answer", "/api/learn/304/quiz", map[string]any{"answers": missing}, 422, "Answer every question."},
-		{"option out of range", "/api/learn/304/quiz", map[string]any{"answers": outOfRange}, 422, "The answers are invalid."},
-		{"no body", "/api/learn/304/quiz", `{}`, 422, ""},
-		{"locked lesson", "/api/learn/501/quiz", full, 403, ""},
-		{"unknown lesson", "/api/learn/9999/quiz", full, 404, ""},
+	if d := answer(ids[0], 1); d["correct"] != true || d["explanation"] == "" || d["answered"] != 1.0 {
+		t.Errorf("right answer = %v", d)
+	}
+	if d := answer(ids[1], 0); d["correct"] != false || d["completed"] != false {
+		t.Errorf("wrong answer = %v", d)
+	}
+	// Sending a question again changes nothing: the first answer stands and the count stays.
+	if d := answer(ids[1], 2); d["correct"] != false || d["selected"] != 0.0 || d["answered"] != 2.0 {
+		t.Errorf("repeat = %v", d)
+	}
+	denied("two questions answered")
+
+	if d := answer(ids[2], 3); d["correct"] != false || d["completed"] != true {
+		t.Errorf("third answer = %v", d)
+	}
+	for _, path := range []string{"/api/learn/201", "/api/learn/201/video"} {
+		if r := app.Do(http.MethodGet, path, nil, as); r.Code != 200 {
+			t.Errorf("after three answers: GET %s = %d %s", path, r.Code, r.Body)
+		}
+	}
+}
+
+func TestVideoProgressCannotOutrunTheClock(t *testing.T) {
+	app := testutil.NewApp(t)
+	as := asUser(app, student2)
+	app.DB.Exec("UPDATE lessons SET video_seconds = 600 WHERE id = 101")
+
+	app.Do(http.MethodGet, "/api/learn/101", nil, as)
+	claim := func() map[string]any {
+		return app.Do(http.MethodPost, "/api/learn/101/progress", map[string]any{"from": 0, "to": 600}, as).Data()
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := app.Do(http.MethodPost, tt.path, tt.body, as)
+	if d := claim(); d["completed"] != false || d["watched_seconds"] != 5.0 {
+		t.Errorf("a ten-minute video claimed at once = %v", d)
+	}
+	app.Clock.Advance(5 * time.Minute) // at most double speed
+	if d := claim(); d["completed"] != true {
+		t.Errorf("after five minutes = %v", d)
+	}
+	for name, body := range map[string]map[string]any{"backwards": {"from": 9, "to": 3}, "past the end": {"from": 600, "to": 700}} {
+		if r := app.Do(http.MethodPost, "/api/learn/101/progress", body, as); r.Code != 422 {
+			t.Errorf("%s = %d, want 422", name, r.Code)
+		}
+	}
+}
 
-			if r.Code != tt.want {
-				t.Fatalf("status = %d, want %d: %s", r.Code, tt.want, r.Body)
-			}
-			if tt.wantField != "" && r.Data()["answers"] != tt.wantField {
-				t.Errorf("answers = %v, want %q", r.Data()["answers"], tt.wantField)
-			}
-		})
+func uploadVideo(app *testutil.App, as testutil.Opt, id int, seconds string, content []byte) *testutil.Resp {
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	part, _ := w.CreateFormFile("video", "lesson.mp4")
+	_, _ = part.Write(content)
+	_ = w.Close()
+
+	return app.Do(http.MethodPost, fmt.Sprintf("/api/admin/materials/%d/video?duration_seconds=%s", id, seconds),
+		body.String(), as, testutil.WithHeader("Content-Type", w.FormDataContentType()))
+}
+
+// mp4Header is enough for content sniffing to recognise an MP4.
+var mp4Header = []byte("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free")
+
+func TestAdminPublishesAMaterialOnlyWhenComplete(t *testing.T) {
+	app := testutil.NewApp(t)
+	as := asUser(app, admin)
+
+	body := map[string]any{"skill": "listening", "level": "C1", "position": 30, "title": "Lectures"}
+	r := app.Do(http.MethodPost, "/api/admin/materials", body, as)
+	if r.Code != 201 {
+		t.Fatalf("create = %d %s", r.Code, r.Body)
+	}
+	id := int(r.Data()["material"].(map[string]any)["id"].(float64))
+	url := fmt.Sprintf("/api/admin/materials/%d", id)
+
+	publish := func() *testutil.Resp {
+		body["published"] = true
+		return app.Do(http.MethodPut, url, body, as)
+	}
+	question := map[string]any{"prompt": "Q?", "options": []string{"a", "b"}, "correct_index": 1, "explanation": "Because."}
+	quiz := func(n int) *testutil.Resp {
+		qs := []any{}
+		for range n {
+			qs = append(qs, question)
+		}
+
+		return app.Do(http.MethodPut, url+"/quiz", map[string]any{"questions": qs}, as)
 	}
 
-	var attempts int64
-	app.DB.Model(&models.LessonProgress{}).Where("lesson_id = 304 AND quiz_attempts > 0").Count(&attempts)
-	if attempts != 0 {
-		t.Error("a rejected quiz must not be recorded")
+	if r := publish(); r.Code != 422 {
+		t.Errorf("publish without video = %d %s", r.Code, r.Body)
+	}
+	if r := uploadVideo(app, as, id, "60", []byte("not a video")); r.Code != 422 {
+		t.Errorf("a text file as video = %d %s", r.Code, r.Body)
+	}
+	if r := uploadVideo(app, as, id, "60", mp4Header); r.Code != 200 {
+		t.Fatalf("upload = %d %s", r.Code, r.Body)
+	}
+	if r := publish(); r.Code != 422 {
+		t.Errorf("publish without a quiz = %d %s", r.Code, r.Body)
+	}
+	if r := quiz(2); r.Code != 422 {
+		t.Errorf("two questions = %d %s", r.Code, r.Body)
+	}
+	if r := quiz(3); r.Code != 200 {
+		t.Fatalf("three questions = %d %s", r.Code, r.Body)
+	}
+	if r := publish(); r.Code != 200 {
+		t.Fatalf("publish = %d %s", r.Code, r.Body)
+	}
+	if r := app.Do(http.MethodGet, url+"/video", nil, as); r.Code != 200 || r.Header().Get("Content-Type") != "video/mp4" {
+		t.Errorf("preview = %d %s", r.Code, r.Header().Get("Content-Type"))
+	}
+	if r := app.Do(http.MethodPost, "/api/admin/materials", map[string]any{"skill": "speaking", "level": "C1", "position": 1, "title": "x"}, as); r.Code != 422 {
+		t.Errorf("speaking material = %d", r.Code)
+	}
+	if r := app.Do(http.MethodPost, "/api/admin/materials", map[string]any{"skill": "listening", "level": "C1", "position": 30, "title": "x"}, as); r.Code != 422 {
+		t.Errorf("a taken position = %d", r.Code)
+	}
+	if r := app.Do(http.MethodPost, "/api/admin/materials", body, asUser(app, student2)); r.Code != 403 {
+		t.Errorf("a student creating material = %d", r.Code)
 	}
 }
 
@@ -291,7 +362,7 @@ func TestDashboardForTheDemoLearner(t *testing.T) {
 	}
 
 	p := d["progress"].(map[string]any)
-	if p["materials_done"] != 11.0 || p["materials_total"] != 25.0 || p["practices_done"] != 11.0 || p["practices_total"] != 25.0 || p["mock_tests_done"] != 1.0 {
+	if p["materials_done"] != 9.0 || p["materials_total"] != 20.0 || p["mock_tests_done"] != 1.0 {
 		t.Errorf("progress = %v", p)
 	}
 
@@ -325,6 +396,7 @@ func TestDashboardForTheDemoLearner(t *testing.T) {
 
 func TestDashboardForAnEmptyStudentAndForAdmin(t *testing.T) {
 	app := testutil.NewApp(t)
+	app.Revoke(student2)
 
 	d := app.Do(http.MethodGet, "/api/dashboard", nil, asUser(app, student2)).Data()
 	s := d["streak"].(map[string]any)
@@ -336,7 +408,7 @@ func TestDashboardForAnEmptyStudentAndForAdmin(t *testing.T) {
 	}
 
 	adm := app.Do(http.MethodGet, "/api/dashboard", nil, asUser(app, admin)).Data()["admin"].(map[string]any)
-	if adm["materials"] != 25.0 || adm["practice_sets"] != 25.0 || adm["mock_tests"] != 1.0 || adm["active_learners"] != 1.0 {
-		t.Errorf("admin summary = %v (want 25 lessons, 25 practice sets, 1 mock test, 1 active learner)", adm)
+	if adm["materials"] != 20.0 || adm["mock_tests"] != 1.0 || adm["active_learners"] != 1.0 {
+		t.Errorf("admin summary = %v (want 20 published materials, 1 mock test, 1 active learner)", adm)
 	}
 }

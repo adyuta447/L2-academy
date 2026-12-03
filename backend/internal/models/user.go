@@ -23,8 +23,10 @@ type User struct {
 	Avatar                *string    `gorm:"size:255" json:"avatar"`
 	Bio                   *string    `gorm:"type:text" json:"bio"`
 	Password              string     `gorm:"size:255;not null" json:"-"`
-	CreatedAt             time.Time  `json:"created_at"`
-	UpdatedAt             time.Time  `json:"updated_at"`
+	// SessionID is the one sign-in that may use the account (the refresh token family). NULL means signed out.
+	SessionID *string   `gorm:"type:uuid" json:"-"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // IsAdmin reports whether the user may use the admin area.

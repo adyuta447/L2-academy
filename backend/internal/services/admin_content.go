@@ -75,6 +75,9 @@ func checkStimulus(sectionKind string, in StimulusInput) error {
 
 // CreateStimulus adds a stimulus, at the end of the section unless a position is given.
 func (s *AdminService) CreateStimulus(ctx context.Context, section *models.TryoutSection, in StimulusInput) (*models.Stimulus, error) {
+	if err := s.frozen(ctx, section.TryoutID); err != nil {
+		return nil, err
+	}
 	if err := checkStimulus(section.Kind, in); err != nil {
 		return nil, err
 	}
@@ -105,6 +108,9 @@ func (s *AdminService) CreateStimulus(ctx context.Context, section *models.Tryou
 
 // UpdateStimulus saves the stimulus and returns its question count. The kind is fixed by the section.
 func (s *AdminService) UpdateStimulus(ctx context.Context, section *models.TryoutSection, row *models.Stimulus, in StimulusInput) (int64, error) {
+	if err := s.frozen(ctx, section.TryoutID); err != nil {
+		return 0, err
+	}
 	if err := checkStimulus(section.Kind, in); err != nil {
 		return 0, err
 	}
@@ -134,12 +140,8 @@ func (s *AdminService) UpdateStimulus(ctx context.Context, section *models.Tryou
 
 // DeleteStimulus is refused while the stimulus still has questions or the package has attempts.
 func (s *AdminService) DeleteStimulus(ctx context.Context, tryoutID uint, row *models.Stimulus) error {
-	has, err := s.HasSessions(ctx, tryoutID)
-	if err != nil {
-		return fmt.Errorf("sessions: %w", err)
-	}
-	if has {
-		return &ConflictError{Message: msgHasAttempts}
+	if err := s.frozen(ctx, tryoutID); err != nil {
+		return err
 	}
 
 	n, err := s.Store.Content.CountStimulusQuestions(ctx, row.ID)
@@ -172,7 +174,10 @@ func (s *AdminService) TakesAudio(row *models.Stimulus) error {
 
 // ReplaceAudio stores a file whose type the caller has verified (ext is its extension), points the stimulus at
 // it and returns the question count. duration is nil when unknown.
-func (s *AdminService) ReplaceAudio(ctx context.Context, row *models.Stimulus, ext string, duration *int, audio io.Reader) (int64, error) {
+func (s *AdminService) ReplaceAudio(ctx context.Context, tryoutID uint, row *models.Stimulus, ext string, duration *int, audio io.Reader) (int64, error) {
+	if err := s.frozen(ctx, tryoutID); err != nil {
+		return 0, err
+	}
 	key := fmt.Sprintf("audio/%d-%s.%s", row.ID, strings.ToLower(rand.Text()), ext)
 	if err := s.Storage.Put(key, audio); err != nil {
 		return 0, fmt.Errorf("store: %w", err)
@@ -333,6 +338,9 @@ func validateOptions(in map[string]string, row *models.Question, problems Valida
 
 // CreateQuestion adds a question and returns it with its number within the section.
 func (s *AdminService) CreateQuestion(ctx context.Context, section *models.TryoutSection, in QuestionInput) (*models.Question, int, error) {
+	if err := s.frozen(ctx, section.TryoutID); err != nil {
+		return nil, 0, err
+	}
 	row, err := s.questionFrom(ctx, section, in)
 	if err != nil {
 		return nil, 0, err
@@ -356,34 +364,14 @@ func (s *AdminService) CreateQuestion(ctx context.Context, section *models.Tryou
 	return &row, number, nil
 }
 
-// changesScoring reports whether an edit alters what a finished attempt was scored against (A-13).
-func changesScoring(old, next *models.Question) bool {
-	return old.AnswerKey != next.AnswerKey || !samePtr(old.Part, next.Part) || !samePtr(old.QuestionType, next.QuestionType) || !samePtr(old.StimulusID, next.StimulusID)
-}
-
-func samePtr[T comparable](a, b *T) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-
-	return *a == *b
-}
-
-// UpdateQuestion saves old and returns its number. Once the package has attempts only wording and explanation may change.
+// UpdateQuestion saves old and returns its number. A package with attempts takes no edits.
 func (s *AdminService) UpdateQuestion(ctx context.Context, tryoutID uint, section *models.TryoutSection, old *models.Question, in QuestionInput) (int, error) {
+	if err := s.frozen(ctx, tryoutID); err != nil {
+		return 0, err
+	}
 	row, err := s.questionFrom(ctx, section, in)
 	if err != nil {
 		return 0, err
-	}
-
-	if changesScoring(old, &row) {
-		has, err := s.HasSessions(ctx, tryoutID)
-		if err != nil {
-			return 0, fmt.Errorf("sessions: %w", err)
-		}
-		if has {
-			return 0, &ConflictError{Message: msgHasAttempts}
-		}
 	}
 
 	updates := map[string]any{
@@ -407,15 +395,11 @@ func (s *AdminService) UpdateQuestion(ctx context.Context, tryoutID uint, sectio
 
 // DeleteQuestion removes a question of a package nobody has attempted.
 func (s *AdminService) DeleteQuestion(ctx context.Context, tryoutID uint, q *models.Question) error {
-	has, err := s.HasSessions(ctx, tryoutID)
-	if err != nil {
-		return fmt.Errorf("sessions: %w", err)
-	}
-	if has {
-		return &ConflictError{Message: msgHasAttempts}
+	if err := s.frozen(ctx, tryoutID); err != nil {
+		return err
 	}
 
-	err = s.Store.Content.DeleteQuestion(ctx, q)
+	err := s.Store.Content.DeleteQuestion(ctx, q)
 	if errors.Is(err, repositories.ErrForeignKey) { // an attempt started after the check above
 		return &ConflictError{Message: msgHasAttempts}
 	}

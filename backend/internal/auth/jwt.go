@@ -59,7 +59,8 @@ func (t *Tokens) Now() time.Time { return t.now() }
 
 // Claims are the access token claims. The role is informational only: authorization reads the role from the database.
 type Claims struct {
-	Role string `json:"role"`
+	Role      string `json:"role"`
+	SessionID string `json:"sid"` // only valid while it is the account's current sign-in
 	jwt.RegisteredClaims
 }
 
@@ -73,13 +74,23 @@ func (c *Claims) UserID() (uint, error) {
 	return uint(id), nil
 }
 
-// IssueAccess signs an HS256 access token for user.
-func (t *Tokens) IssueAccess(user *models.User) (raw string, expiresAt time.Time, err error) {
+// NewSessionID returns a random UUIDv4, which names one sign-in.
+func NewSessionID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:]) // crypto/rand never fails
+	b[6], b[8] = b[6]&0x0f|0x40, b[8]&0x3f|0x80
+
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
+}
+
+// IssueAccess signs an HS256 access token for user's sign-in sessionID.
+func (t *Tokens) IssueAccess(user *models.User, sessionID string) (raw string, expiresAt time.Time, err error) {
 	now := t.now().UTC().Truncate(time.Second)
 	expiresAt = now.Add(AccessTTL)
 
 	claims := Claims{
-		Role: user.Role,
+		Role:      user.Role,
+		SessionID: sessionID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   strconv.FormatUint(uint64(user.ID), 10),
 			IssuedAt:  jwt.NewNumericDate(now),

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/l2-academy/backend/internal/auth"
 	"github.com/l2-academy/backend/internal/middleware"
 	"github.com/l2-academy/backend/internal/models"
 	"github.com/l2-academy/backend/internal/testutil"
@@ -23,7 +24,15 @@ func as(app *testutil.App, email string) testutil.Opt {
 		app.T.Fatalf("user %s: %v", email, err)
 	}
 
-	raw, _, err := app.Controller.Services.Auth.Tokens.IssueAccess(&u)
+	if u.SessionID == nil {
+		sid := auth.NewSessionID()
+		if err := app.DB.Model(&u).UpdateColumn("session_id", sid).Error; err != nil {
+			app.T.Fatal(err)
+		}
+		u.SessionID = &sid
+	}
+
+	raw, _, err := app.Controller.Services.Auth.Tokens.IssueAccess(&u, *u.SessionID)
 	if err != nil {
 		app.T.Fatal(err)
 	}
@@ -284,24 +293,146 @@ func TestTryoutToeflItpEventsOverHTTP(t *testing.T) {
 	}
 }
 
-func TestLateAnswerOverHTTPLocksTheSection(t *testing.T) {
+// Acceptance: an answer after the deadline is refused, the running section follows the server clock, and the
+// answers given in time stay.
+func TestLateAnswerOverHTTP(t *testing.T) {
 	app := testutil.NewApp(t)
 	token := startAttempt(t, app, student2)
 	url := "/api/tryout_toefl_itp/" + token
+	inTime := map[string]any{"question_id": questionIn(t, app, "listening", 1), "answer": "B"}
+	if r := app.Do(http.MethodPost, url+"/answer", inTime, as(app, student2)); r.Code != 200 {
+		t.Fatalf("answer in time = %d %s", r.Code, r.Body)
+	}
 
 	app.Clock.Advance(2100*time.Second + 6*time.Second)
 	body := map[string]any{"question_id": questionIn(t, app, "listening", 0), "answer": "A"}
-	if r := app.Do(http.MethodPost, url+"/answer", body, as(app, student2)); r.Code != 409 || r.Data()["redirect"] != "/tryout/exam/"+token {
+	r := app.Do(http.MethodPost, url+"/answer", body, as(app, student2))
+	if r.Code != 409 || r.Data()["message"] != "The time for that section is over." || r.Data()["redirect"] != "/tryout/exam/"+token {
 		t.Errorf("late answer = %d %s", r.Code, r.Body)
 	}
-	if got := app.Do(http.MethodGet, url, nil, as(app, student2)).Data(); got["session"].(map[string]any)["status"] != "section_break" {
-		t.Errorf("the 409 must still have locked the section: %v", got["session"])
+	if got := app.Do(http.MethodGet, url, nil, as(app, student2)).Data(); got["session"].(map[string]any)["current_section"] != 2.0 ||
+		got["active_section"].(map[string]any)["remaining_seconds"] != 1494.0 {
+		t.Errorf("the test must have moved on by the server clock: %v %v", got["session"], got["active_section"])
+	}
+	var stored string
+	app.DB.Raw(`SELECT string_agg(a.selected, ',') FROM tryout_toefl_itp_answers a JOIN tryout_toefl_itp_sessions s ON s.id = a.session_id WHERE s.token = ?`, token).Scan(&stored)
+	if stored != "B" {
+		t.Errorf("stored answers = %q, want only the one given in time", stored)
 	}
 
-	// The last section timing out finishes the test for good.
-	app.DB.Exec(`UPDATE tryout_toefl_itp_sessions SET status = 'in_progress', current_section = 3, section_deadline_at = ? WHERE token = ?`, app.Clock.Now().Add(-time.Minute), token)
+	var tryout int
+	app.DB.Raw(`SELECT tryout_id FROM tryout_toefl_itp_sessions WHERE token = ?`, token).Scan(&tryout)
+	events := fmt.Sprintf("/api/admin/tryouts/%d/participants/%s/events", tryout, token)
+	r = app.Do(http.MethodGet, events, nil, as(app, admin))
+	list, _ := r.Data()["events"].([]any)
+	if r.Code != 200 || len(list) != 1 || list[0].(map[string]any)["type"] != "answer_after_deadline" || list[0].(map[string]any)["section"] != 1.0 {
+		t.Errorf("admin signals = %d %s", r.Code, r.Body)
+	}
+	if r := app.Do(http.MethodGet, events, nil, as(app, student2)); r.Code != 403 {
+		t.Errorf("a student reading signals = %d, want 403", r.Code)
+	}
+	if r := app.Do(http.MethodPost, url+"/events", map[string]any{"type": "answer_after_deadline"}, as(app, student2)); r.Code != 422 {
+		t.Errorf("a client forging a server signal = %d, want 422", r.Code)
+	}
+
+	// Once the last deadline has passed the test is finished for good.
+	app.Clock.Advance(2 * time.Hour)
 	if r := app.Do(http.MethodGet, url, nil, as(app, student2)); r.Code != 409 || r.Data()["redirect"] != "/tryout/result/"+token {
-		t.Errorf("show after the last section timed out = %d %s", r.Code, r.Body)
+		t.Errorf("show after the last deadline = %d %s", r.Code, r.Body)
+	}
+}
+
+// sit answers the section that is running (all but the last skip questions), through the API.
+func sit(t *testing.T, app *testutil.App, url string, skip int) (sectionID any) {
+	t.Helper()
+
+	r := app.Do(http.MethodGet, url, nil, as(app, student2))
+	if r.Code != 200 {
+		t.Fatalf("state = %d %s", r.Code, r.Body)
+	}
+	questions := r.Data()["questions"].([]any)
+	var answers []map[string]any
+	for _, q := range questions[:len(questions)-skip] {
+		answers = append(answers, map[string]any{"question_id": q.(map[string]any)["id"], "answer": "C"})
+	}
+	for _, a := range answers {
+		if r := app.Do(http.MethodPost, url+"/answer", a, as(app, student2)); r.Code != 200 {
+			t.Fatalf("answer = %d %s", r.Code, r.Body)
+		}
+	}
+
+	return r.Data()["active_section"].(map[string]any)["id"]
+}
+
+// Acceptance: a partial attempt is refused in both export modes; a complete one exports in both, and only the
+// second holds the student's answers.
+func TestMockTestExport(t *testing.T) {
+	app := testutil.NewApp(t)
+	app.DB.Exec(`UPDATE questions SET explanation = 'EXPLAINWHY'`)
+	app.DB.Exec(`UPDATE stimuli SET transcript = 'TRANSCRIPTTEXT' WHERE kind = 'audio'`)
+
+	export := func(token, mode string) *testutil.Resp {
+		return app.Do(http.MethodGet, "/api/tryout_toefl_itp/"+token+"/export?mode="+mode, nil, as(app, student2))
+	}
+	finish := func(url string) {
+		t.Helper()
+		if r := app.Do(http.MethodPost, url+"/finish", nil, as(app, student2)); r.Code != 200 {
+			t.Fatalf("finish = %d %s", r.Code, r.Body)
+		}
+	}
+	eligible := func(token string) any {
+		return app.Do(http.MethodGet, "/api/results/"+token, nil, as(app, student2)).Data()["export_eligible"]
+	}
+	modes := []string{"questions_explanations", "all_with_user_answers"}
+
+	partial := startAttempt(t, app, student2)
+	if r := export(partial, modes[0]); r.Code != 409 {
+		t.Errorf("export while sitting = %d, want 409", r.Code)
+	}
+	sit(t, app, "/api/tryout_toefl_itp/"+partial, 0)
+	finish("/api/tryout_toefl_itp/" + partial)
+	for _, mode := range modes {
+		if r := export(partial, mode); r.Code != 409 {
+			t.Errorf("partial attempt, %s = %d, want 409", mode, r.Code)
+		}
+	}
+	if eligible(partial) != false {
+		t.Error("an ended partial attempt must not count as exportable")
+	}
+
+	complete := startAttempt(t, app, student2)
+	url := "/api/tryout_toefl_itp/" + complete
+	for range 2 {
+		section := sit(t, app, url, 0)
+		for range 2 { // leave, then start the next
+			if r := app.Do(http.MethodPost, url+"/next-section", map[string]any{"section_id": section}, as(app, student2)); r.Code != 200 {
+				t.Fatalf("next = %d %s", r.Code, r.Body)
+			}
+		}
+	}
+	sit(t, app, url, 0)
+	finish(url)
+	if eligible(complete) != true {
+		t.Fatal("a fully submitted and answered attempt must be exportable")
+	}
+
+	for _, mode := range modes {
+		r := export(complete, mode)
+		body := r.Body.String()
+		if r.Code != 200 || r.Header().Get("Content-Type") != "application/pdf" {
+			t.Fatalf("%s = %d %s", mode, r.Code, r.Body)
+		}
+		for _, want := range []string{"EXPLAINWHY", "TRANSCRIPTTEXT", "Answer key:"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %q", mode, want)
+			}
+		}
+		if got := strings.Contains(body, "Your answer: C"); got != (mode == "all_with_user_answers") {
+			t.Errorf("%s holds the user's answers = %v", mode, got)
+		}
+	}
+	if r := export(complete, "everything"); r.Code != 422 {
+		t.Errorf("unknown mode = %d, want 422", r.Code)
 	}
 }
 
@@ -332,8 +463,8 @@ func TestTryoutToeflItpRoutesAreOwnerOnly(t *testing.T) {
 			}
 		}
 	}
-	if n != 6 {
-		t.Errorf("found %d tryout_toefl_itp routes, want 6", n)
+	if n != 7 {
+		t.Errorf("found %d tryout_toefl_itp routes, want 7", n)
 	}
 	if r := app.Do(http.MethodGet, "/api/tryout_toefl_itp/not-a-uuid", nil, as(app, student2)); r.Code != 404 {
 		t.Errorf("a malformed token = %d, want 404", r.Code)

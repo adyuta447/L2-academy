@@ -165,6 +165,11 @@ func (ct *Controller) Logout(c *gin.Context) {
 			serverError(c, "logout", err)
 			return
 		}
+	} else if user := middleware.CurrentUser(c); user != nil && user.SessionID != nil { // a Bearer client has no cookie
+		if err := ct.Services.Auth.EndSession(c.Request.Context(), user.ID, *user.SessionID); err != nil {
+			serverError(c, "logout", err)
+			return
+		}
 	}
 
 	ct.clearAuthCookies(c)

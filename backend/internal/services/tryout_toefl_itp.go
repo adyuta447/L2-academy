@@ -14,13 +14,14 @@ import (
 
 // Timing and limits (PLAN §5.3).
 const (
-	// Grace is how long after a section's deadline answers are still accepted, to absorb network delay.
-	Grace = 5 * time.Second
-	// BreakSeconds is the pause the client shows between sections; the server does not enforce it (A-05).
+	// BreakSeconds is the longest pause after a section is submitted; then the next one starts by itself. There is
+	// no grace after a deadline: the next section's clock starts at that instant.
 	BreakSeconds = 10
 	MaxStrikes   = 2
 	MaxEvents    = 500
-	MaxBatch     = 60
+
+	maxServerEvents = 100
+	MaxBatch        = 60
 
 	totalSections = 3
 )
@@ -38,6 +39,9 @@ const (
 	eventVisibility  = "visibility_hidden"
 	eventAudioPlayed = "audio_play"
 	eventAudioEnded  = "audio_ended"
+
+	eventAfterDeadline = "answer_after_deadline"
+	eventClosedSection = "answer_closed_section"
 )
 
 // ErrSessionNotFound is returned for a session that does not exist or belongs to someone else (R1).
@@ -126,18 +130,52 @@ func (s *TryoutToeflItpService) withSession(ctx context.Context, userID uint, to
 	return refused
 }
 
-// expire locks a section whose deadline plus the grace period has passed (R2). A section that is not the last
-// becomes a break; the last one finishes the test with the deadline as its completion time.
+// expire closes every section and break whose time has passed, moving on by the attempt's own schedule; after
+// the last section the test finishes with that deadline as its completion time.
 func (s *TryoutToeflItpService) expire(ctx context.Context, tx *repositories.Store, sess *models.TryoutToeflItpSession) error {
-	if sess.Status != StatusInProgress || sess.SectionDeadlineAt == nil || !s.Now().After(sess.SectionDeadlineAt.Add(Grace)) {
+	if sess.Status == StatusCompleted || sess.SectionDeadlineAt == nil || !s.Now().After(*sess.SectionDeadlineAt) {
 		return nil
 	}
 
-	if sess.CurrentSection < totalSections {
-		return s.set(ctx, tx, sess, map[string]any{"status": StatusSectionBreak})
+	secs, err := sessionSections(ctx, tx, sess)
+	if err != nil {
+		return err
+	}
+	durations := make([]int, len(secs))
+	for i, sec := range secs {
+		durations[i] = sec.DurationSeconds
 	}
 
-	return s.finalize(ctx, tx, sess, ReasonTimeUp, *sess.SectionDeadlineAt)
+	clock := sectionClock{Status: sess.Status, Section: sess.CurrentSection, Deadline: *sess.SectionDeadlineAt}
+	if sess.SectionStartedAt != nil {
+		clock.Started = *sess.SectionStartedAt
+	}
+	next, closed := advance(clock, durations, s.Now())
+
+	outcomes := make([]models.SectionOutcome, len(closed))
+	for i, c := range closed {
+		outcomes[i] = ended(secs[c.Section-1], ReasonTimeUp, c.At)
+	}
+	log, err := logged(sess, outcomes...)
+	if err != nil {
+		return err
+	}
+
+	changes := map[string]any{"current_section": next.Section, "section_log": log}
+	if next.Status != StatusCompleted {
+		changes["status"], changes["section_started_at"], changes["section_deadline_at"] = next.Status, next.Started, next.Deadline
+		if next.Section != sess.CurrentSection {
+			changes["current_question_index"] = 0
+		}
+	}
+	if err := s.set(ctx, tx, sess, changes); err != nil {
+		return err
+	}
+	if next.Status == StatusCompleted {
+		return s.finalize(ctx, tx, sess, ReasonTimeUp, next.Deadline)
+	}
+
+	return nil
 }
 
 // set updates the session row and keeps the in-memory copy in step.
@@ -163,7 +201,7 @@ func (s *TryoutToeflItpService) finalize(ctx context.Context, tx *repositories.S
 		return err
 	}
 
-	return recordActivity(ctx, tx, sess.UserID, s.Now(), s.Location)
+	return recordActivity(ctx, tx, sess.UserID, at, s.Location)
 }
 
 func sectionsOf(ctx context.Context, store *repositories.Store, tryoutID uint) ([]models.TryoutSection, error) {
@@ -225,15 +263,19 @@ func (s *TryoutToeflItpService) Start(ctx context.Context, userID uint, code str
 		return "", false, &ConflictError{Message: "This test has closed."}
 	}
 
-	sections, err := sectionsOf(ctx, s.Store, tryout.ID)
+	sections, err := orderedSections(ctx, s.Store, tryout.ID)
 	if err != nil {
 		return "", false, err
+	}
+	schedule := make([]models.ScheduledSection, len(sections))
+	for i, sec := range sections {
+		schedule[i] = models.ScheduledSection{SectionID: sec.ID, DurationSeconds: sec.DurationSeconds}
 	}
 
 	deadline := now.Add(time.Duration(sections[0].DurationSeconds) * time.Second)
 	sess := models.TryoutToeflItpSession{
 		UserID: userID, TryoutID: tryout.ID, Status: StatusInProgress, CurrentSection: 1,
-		SectionStartedAt: &now, SectionDeadlineAt: &deadline, StartedAt: now,
+		SectionStartedAt: &now, SectionDeadlineAt: &deadline, StartedAt: now, Schedule: schedule,
 	}
 
 	err = s.Store.Transaction(ctx, func(tx *repositories.Store) error {

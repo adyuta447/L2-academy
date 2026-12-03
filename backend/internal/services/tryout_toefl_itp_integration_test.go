@@ -283,34 +283,113 @@ func TestStateNeverCarriesTheAnswers(t *testing.T) {
 	}
 }
 
-func TestAnswerWithinGrace(t *testing.T) {
+func TestAnswerOnTheDeadlineIsAccepted(t *testing.T) {
 	e := newEnv(t)
 	token := e.start()
 
-	e.app.Clock.Advance(2100*time.Second + 4*time.Second) // 4 s past the deadline
+	e.app.Clock.Advance(2100 * time.Second)
 	remaining, err := e.svc.SaveAnswer(ctx, e.user, token, ans(e.question(1, 0), "B"), 0)
 	if err != nil || remaining != 0 {
-		t.Errorf("answer 4 s late = %d, %v; want accepted with 0 s left", remaining, err)
+		t.Errorf("answer on the deadline = %d, %v; want accepted with 0 s left", remaining, err)
 	}
 }
 
-func TestAnswerAfterGraceLocksTheSection(t *testing.T) {
+// Acceptance: an answer after the deadline is refused, the running section follows the server clock, and the
+// earlier answers stay.
+func TestAnswerAfterTheDeadlineIsRefusedAndRecorded(t *testing.T) {
 	e := newEnv(t)
 	token := e.start()
+	if _, err := e.svc.SaveAnswer(ctx, e.user, token, ans(e.question(1, 0), "A"), 0); err != nil {
+		t.Fatal(err)
+	}
+	deadline := *e.row(token).SectionDeadlineAt
 
-	e.app.Clock.Advance(2100*time.Second + 6*time.Second)
-	_, err := e.svc.SaveAnswer(ctx, e.user, token, ans(e.question(1, 0), "B"), 0)
-	c := conflict(t, err, "The section has ended. Start the next section to continue.")
-	if c.Redirect != "/tryout/exam/"+token {
+	e.app.Clock.Advance(2100*time.Second + time.Second)
+	_, err := e.svc.SaveAnswer(ctx, e.user, token, ans(e.question(1, 1), "B"), 0)
+	if c := conflict(t, err, "The time for that section is over."); c.Redirect != "/tryout/exam/"+token {
 		t.Errorf("redirect = %q", c.Redirect)
 	}
 
-	// The refused request must not undo the expiry it triggered.
-	if s := e.row(token); s.Status != "section_break" || s.CurrentSection != 1 {
-		t.Errorf("session after the late answer = %s / section %d, want section_break / 1", s.Status, s.CurrentSection)
+	s := e.row(token)
+	if s.Status != "in_progress" || s.CurrentSection != 2 || !s.SectionStartedAt.Equal(deadline) || !s.SectionDeadlineAt.Equal(deadline.Add(25*time.Minute)) {
+		t.Errorf("session = %s / %d from %v, want section 2 running since %v", s.Status, s.CurrentSection, s.SectionStartedAt, deadline)
 	}
-	if n := e.count(`SELECT count(*) FROM tryout_toefl_itp_answers`); n != 0 {
-		t.Errorf("a late answer was saved")
+	if len(s.SectionLog) != 1 || s.SectionLog[0].Outcome != "time_up" || !s.SectionLog[0].EndedAt.Equal(deadline) {
+		t.Errorf("section log = %+v", s.SectionLog)
+	}
+	if n := e.count(`SELECT count(*) FROM tryout_toefl_itp_answers`); n != 1 {
+		t.Errorf("%d answers stored, want only the one given in time", n)
+	}
+	if n := e.count(`SELECT count(*) FROM tryout_toefl_itp_events WHERE type = 'answer_after_deadline' AND section = 1 AND NOT is_strike`); n != 1 {
+		t.Errorf("%d late-answer signals, want 1 that survives the refusal", n)
+	}
+
+	// Resending what is already saved changes nothing, so it is not a signal.
+	_, _ = e.svc.SaveAnswer(ctx, e.user, token, ans(e.question(1, 0), "A"), 0)
+	if n := e.count(`SELECT count(*) FROM tryout_toefl_itp_events`); n != 1 {
+		t.Errorf("%d signals after a harmless resend", n)
+	}
+}
+
+// Several missed deadlines are applied at once and the running section keeps its original timetable.
+func TestMissedDeadlinesFollowTheOriginalSchedule(t *testing.T) {
+	e := newEnv(t)
+	token := e.start()
+	start := e.app.Clock.Now()
+
+	e.app.Clock.Advance((2100 + 1500 + 100) * time.Second)
+	st, err := e.svc.State(ctx, e.user, token)
+	if err != nil || st.Session.CurrentSection != 3 || st.ActiveSection.RemainingSeconds != 3300-100 {
+		t.Fatalf("state = %+v, %v; want section 3 with 3200 s left", st, err)
+	}
+	if d := e.row(token).SectionDeadlineAt; !d.Equal(start.Add((2100 + 1500 + 3300) * time.Second)) {
+		t.Errorf("deadline = %v", d)
+	}
+}
+
+// A section submitted early is followed by a short break that ends by itself.
+func TestBreakEndsByItself(t *testing.T) {
+	e := newEnv(t)
+	token := e.start()
+	e.next(token, 1)
+	left := e.app.Clock.Now()
+
+	e.app.Clock.Advance(time.Hour)
+	_, err := e.svc.State(ctx, e.user, token)
+	s := e.row(token)
+	from := left.Add(services.BreakSeconds * time.Second)
+	if s.Status == "section_break" || s.CurrentSection != 3 || !s.SectionStartedAt.Equal(from.Add(25*time.Minute)) {
+		t.Errorf("an hour after leaving section 1: %s / %d since %v (%v)", s.Status, s.CurrentSection, s.SectionStartedAt, err)
+	}
+}
+
+// The order and durations are fixed at the start, whatever an admin configures afterwards.
+func TestAttemptKeepsItsSchedule(t *testing.T) {
+	e := newEnv(t)
+	e.app.DB.Exec(`UPDATE tryouts SET section_order = '["reading","listening","structure"]'`)
+	token := e.start()
+	e.app.DB.Exec(`UPDATE tryouts SET section_order = '["listening","structure","reading"]'`)
+
+	st, err := e.svc.State(ctx, e.user, token)
+	if err != nil || st.ActiveSection.Kind != "reading" || st.ActiveSection.AllocatedSeconds != 3300 || st.NextSection.Kind != "listening" {
+		t.Fatalf("state = %+v, %v; want reading first, then listening", st, err)
+	}
+	e.app.DB.Exec(`UPDATE tryout_sections SET duration_seconds = 60`)
+	e.app.Clock.Advance((3300 + 1) * time.Second)
+	if st, err = e.svc.State(ctx, e.user, token); err != nil || st.ActiveSection.Kind != "listening" || st.ActiveSection.AllocatedSeconds != 2100 {
+		t.Errorf("after the first section: %+v, %v", st.ActiveSection, err)
+	}
+}
+
+func TestAttemptFromBeforeTheStoredScheduleKeepsRunning(t *testing.T) {
+	e := newEnv(t)
+	token := e.start()
+	e.app.DB.Exec(`UPDATE tryout_toefl_itp_sessions SET schedule = NULL, section_log = NULL`)
+
+	e.app.Clock.Advance((2100 + 100) * time.Second)
+	st, err := e.svc.State(ctx, e.user, token)
+	if err != nil || st.Session.CurrentSection != 2 || st.ActiveSection.RemainingSeconds != 1500-100 {
+		t.Fatalf("state = %+v, %v; want section 2 with 1400 s left", st, err)
 	}
 }
 
@@ -479,17 +558,17 @@ func TestLastSectionExpiryFinishesAsTimeUp(t *testing.T) {
 	}
 }
 
-func TestMiddleSectionExpiryOnlyLocksIt(t *testing.T) {
+func TestMiddleSectionExpiryMovesOn(t *testing.T) {
 	e := newEnv(t)
 	token := e.start()
 	e.advanceTo(token, 2)
 
-	e.app.Clock.Advance(1500*time.Second + 6*time.Second)
+	e.app.Clock.Advance(1500*time.Second + time.Second)
 	if _, err := e.svc.SaveAnswer(ctx, e.user, token, ans(e.question(2, 0), "A"), 0); err == nil {
 		t.Fatal("an answer after the deadline was accepted")
 	}
-	if s := e.row(token); s.Status != "section_break" || s.CurrentSection != 2 {
-		t.Errorf("session = %s / %d, want section_break / 2", s.Status, s.CurrentSection)
+	if s := e.row(token); s.Status != "in_progress" || s.CurrentSection != 3 {
+		t.Errorf("session = %s / %d, want in_progress / 3", s.Status, s.CurrentSection)
 	}
 }
 
@@ -795,15 +874,15 @@ func TestAWholeSittingEndToEnd(t *testing.T) {
 	}
 }
 
-// A next-section that arrives after the deadline both locks the section and starts the next one (A-52),
-// and the answers it carries are too late to count.
+// A next-section that arrives after the deadline finds the next one already running since that deadline, and
+// the answers it carries are too late to count.
 func TestNextSectionAfterTheDeadlineLandsInTheNextSection(t *testing.T) {
 	e := newEnv(t)
 	token := e.start()
 
 	e.app.Clock.Advance(2100*time.Second + 6*time.Second)
 	p, err := e.svc.NextSection(ctx, e.user, token, e.section(1), []services.Answer{ans(e.question(1, 0), "A")})
-	if err != nil || p.Status != "in_progress" || p.CurrentSection != 2 || p.RemainingSeconds == nil || *p.RemainingSeconds != 1500 {
+	if err != nil || p.Status != "in_progress" || p.CurrentSection != 2 || p.RemainingSeconds == nil || *p.RemainingSeconds != 1494 {
 		t.Fatalf("next-section after the deadline = %+v, %v", p, err)
 	}
 	if n := e.count(`SELECT count(*) FROM tryout_toefl_itp_answers`); n != 0 {
