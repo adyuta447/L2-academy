@@ -6,6 +6,7 @@ import type { ChangeEvent } from 'react';
 import { PixelButton } from '@/components/atoms/pixel-button';
 import { StatusTag } from '@/components/atoms/status-tag';
 import { useInitials } from '@/hooks/use-initials';
+import { useLogout } from '@/hooks/use-logout';
 import { useVisit } from '@/hooks/use-visit';
 import { api } from '@/lib/api/endpoints';
 import { formatDate } from '@/lib/dashboard/format';
@@ -19,6 +20,7 @@ interface ProfileSummaryProps extends ProfileData {
 export function ProfileSummary({ user, level, access }: ProfileSummaryProps) {
     const getInitials = useInitials();
     const visit = useVisit();
+    const logout = useLogout();
 
     const uploadAvatar = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -73,6 +75,10 @@ export function ProfileSummary({ user, level, access }: ProfileSummaryProps) {
                     </div>
                 )}
             </dl>
+
+            <PixelButton variant="ghost" size="sm" onClick={logout} className="mt-6 w-full md:hidden">
+                Log out
+            </PixelButton>
         </section>
     );
 }

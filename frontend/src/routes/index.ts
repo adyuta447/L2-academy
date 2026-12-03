@@ -24,7 +24,7 @@ export const adminQuestionsIndex = (tryoutId: number | string, subtestId: number
 export const preTest = () => '/pre-test';
 export const learn = (level?: string) => (level ? `/learn?level=${level}` : '/learn');
 export const learnMaterial = (materialId: number | string) => `/learn/${materialId}`;
-export const practice = () => '/practice';
+export const practice = (level?: string) => (level ? `/practice?level=${level}` : '/practice');
 export const practiceShow = (practiceId: number | string) => `/practice/${practiceId}`;
 export const mockTest = () => '/mock-test';
 export const mockTestShow = (mockTestId: number | string) => `/mock-test/${mockTestId}`;

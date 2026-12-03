@@ -713,6 +713,10 @@ html.lenis body {
     .l2-mock-option:active {
         translate: 0 0;
     }
+    .l2-mock-option[aria-pressed='true'][data-state='idle'] {
+        background: var(--royal);
+        color: #fff;
+    }
     .l2-mock-option[data-state='right'] {
         background: var(--purple);
         color: #fff;

@@ -11,10 +11,24 @@ export const api = {
         verificationNotification: '/api/auth/email/verification-notification',
     },
     dashboard: '/api/dashboard',
+    notifications: {
+        index: '/api/notifications',
+        readAll: '/api/notifications/read',
+    },
     learn: {
         index: (level?: string) => (level ? `/api/learn?level=${encodeURIComponent(level)}` : '/api/learn'),
         show: (lessonId: number | string) => `/api/learn/${lessonId}`,
         quiz: (lessonId: number | string) => `/api/learn/${lessonId}/quiz`,
+    },
+    practice: {
+        index: (level?: string) => (level ? `/api/practice?level=${encodeURIComponent(level)}` : '/api/practice'),
+        show: (setId: number | string) => `/api/practice/${setId}`,
+        check: (setId: number | string) => `/api/practice/${setId}/check`,
+    },
+    mockTests: {
+        index: '/api/mock-tests',
+        show: (testId: number | string) => `/api/mock-tests/${testId}`,
+        submit: (testId: number | string) => `/api/mock-tests/${testId}/submit`,
     },
     profile: {
         show: '/api/profile',

@@ -37,3 +37,15 @@ export function formatTimeLeft(endsAt: string, now?: Date): string {
 
     return days === 0 ? `${plural(months, 'month')} left` : `${plural(months, 'month')} ${plural(days, 'day')} left`;
 }
+
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+
+export function timeAgo(iso: string, now: number): string {
+    const minutes = Math.round((new Date(iso).getTime() - now) / 60_000);
+    if (minutes > -60) {
+        return relative.format(Math.min(minutes, 0), 'minute');
+    }
+    const hours = Math.round(minutes / 60);
+
+    return hours > -24 ? relative.format(hours, 'hour') : relative.format(Math.round(hours / 24), 'day');
+}
