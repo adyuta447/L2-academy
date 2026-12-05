@@ -1,7 +1,7 @@
 /** © 2026 adyuta447. All rights reserved. Part of the L2 landing design: see src/components/LICENSE. */
 interface ScoreCardProps {
     label: string;
-    score: number;
+    score: number | string;
     note: string;
 }
 

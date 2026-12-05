@@ -7,24 +7,20 @@ import { ActivityCard } from '@/components/molecules/activity-card';
 import type { ActivityItem } from '@/components/molecules/activity-card';
 import { FilterChips } from '@/components/molecules/filter-chips';
 import { skills } from '@/lib/learn/skills';
-import type { Skill } from '@/types/dashboard';
-
-type Filter = Skill | 'all';
-
-const options: { value: Filter; label: string }[] = [
-    { value: 'all', label: 'All skills' },
-    ...(Object.keys(skills) as Skill[]).map((skill) => ({ value: skill, label: skills[skill].label })),
-];
+import type { Group } from '@/lib/practice/categories';
 
 interface ActivityListProps {
     title: string;
     noun: string;
     items: ActivityItem[];
+    groups?: Record<string, Group>;
+    allLabel?: string;
 }
 
-export function ActivityList({ title, noun, items }: ActivityListProps) {
+export function ActivityList({ title, noun, items, groups = skills, allLabel = 'All skills' }: ActivityListProps) {
     const titleId = useId();
-    const [filter, setFilter] = useState<Filter>('all');
+    const [filter, setFilter] = useState('all');
+    const options = [{ value: 'all', label: allLabel }, ...Object.entries(groups).map(([value, group]) => ({ value, label: group.label }))];
     const shown = filter === 'all' ? items : items.filter((item) => item.skill === filter);
 
     return (
@@ -39,13 +35,13 @@ export function ActivityList({ title, noun, items }: ActivityListProps) {
                 <ol className="mt-3 grid gap-2">
                     {shown.map(({ id, skill, ...item }) => (
                         <li key={id}>
-                            <ActivityCard {...item} sprite={skills[skill].sprite} />
+                            <ActivityCard {...item} sprite={groups[skill].sprite} />
                         </li>
                     ))}
                 </ol>
             ) : (
                 <Notice className="mt-3 text-l2-muted">
-                    No {filter} {noun} at this level yet.
+                    No {groups[filter]?.label} {noun} here yet.
                 </Notice>
             )}
         </section>

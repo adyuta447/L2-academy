@@ -1,41 +1,56 @@
 import { BackLink } from '@/components/atoms/back-link';
+import { Notice } from '@/components/atoms/notice';
 import { StatusTag } from '@/components/atoms/status-tag';
+import { DownloadButton } from '@/components/molecules/download-button';
 import { PageIntro } from '@/components/molecules/page-intro';
 import { LessonArticle } from '@/components/organisms/lesson-article';
-import { QuizPanel } from '@/components/organisms/quiz-panel';
+import { PracticeQuiz } from '@/components/organisms/practice-quiz';
 import { AppPage } from '@/components/templates/app-page';
+import { plural } from '@/lib/dashboard/format';
 import { api } from '@/lib/api/endpoints';
-import { skills } from '@/lib/learn/skills';
-import { practice, practiceShow } from '@/routes';
+import { paragraphs } from '@/lib/learn/answers';
+import { categories } from '@/lib/practice/categories';
+import { practice } from '@/routes';
 import type { PracticeSet as PracticeSetData } from '@/types/practice';
 
+const leads: Record<PracticeSetData['skill'], string> = {
+    listening: 'Play the audio as often as you need, then answer the questions. The transcript shows up after you check.',
+    reading: 'Read the passage, then answer the questions. Each answer comes with an explanation once you check.',
+    structure: 'Pick the word or phrase that completes each sentence correctly.',
+    written_expression: 'Plan and write your answer to the prompt. It is not scored, so take it to your teacher or compare it with a model answer.',
+    speaking: 'Speaking practice is coming soon.',
+};
+
+const passageHeading: Record<PracticeSetData['skill'], string> = {
+    listening: 'Before you listen',
+    reading: 'Passage',
+    structure: 'Instructions',
+    written_expression: 'Writing prompt',
+    speaking: 'Prompt',
+};
+
 export default function PracticeSet(set: PracticeSetData) {
+    const pdf = set.skill === 'structure' || set.skill === 'written_expression';
+
     return (
         <AppPage innerClassName="grid grid-cols-[minmax(0,1fr)] gap-8">
-            <BackLink href={practice(set.level)}>All {set.level} practice sets</BackLink>
+            <BackLink href={practice()}>All practice sets</BackLink>
 
-            <PageIntro eyebrow={`${set.level} practice, set ${set.position} of ${set.total}`} title={`${set.title}.`} lead={set.intro}>
-                <div className="mt-4 flex flex-wrap gap-2">
-                    <StatusTag tone="royal">{skills[set.skill].label}</StatusTag>
-                    <StatusTag tone="alice">{set.questions.length} questions</StatusTag>
-                    <StatusTag tone="alice">{set.minutes} min</StatusTag>
-                    {set.best !== null && (
-                        <StatusTag tone="turquoise">
-                            Best {set.best} of {set.questions.length}
-                        </StatusTag>
+            <PageIntro eyebrow={`${categories[set.skill].label} practice`} title={`${set.title}.`} lead={leads[set.skill]}>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <StatusTag tone="royal">{categories[set.skill].label}</StatusTag>
+                    {set.questions.length > 0 && <StatusTag tone="alice">{plural(set.questions.length, 'question')}</StatusTag>}
+                    {pdf && (
+                        <DownloadButton url={api.practice.export(set.id)} filename={`practice-${set.id}.pdf`}>
+                            Download PDF
+                        </DownloadButton>
                     )}
                 </div>
             </PageIntro>
 
-            {(set.audio || set.sections.length > 0) && <LessonArticle audio={set.audio} sections={set.sections} />}
-            <QuizPanel
-                key={set.id}
-                title="Questions"
-                description="Pick one answer for each question, then check them to see why each answer is right."
-                questions={set.questions}
-                action={api.practice.check(set.id)}
-                finish={set.next_id ? { label: 'Next set', href: practiceShow(set.next_id) } : { label: `Back to ${set.level} practice`, href: practice(set.level) }}
-            />
+            {(set.audio_url || set.passage) && <LessonArticle audio={set.audio_url} sections={set.passage ? [{ heading: passageHeading[set.skill], body: paragraphs(set.passage) }] : []} />}
+
+            {set.questions.length > 0 ? <PracticeQuiz key={set.id} setId={set.id} questions={set.questions} /> : !set.passage && <Notice>This set has no content yet.</Notice>}
         </AppPage>
     );
 }

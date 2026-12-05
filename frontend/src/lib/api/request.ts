@@ -1,3 +1,5 @@
+import { fieldErrors, unwrap } from "@/lib/api/jsend";
+
 export interface ApiResult<T = Record<string, unknown>> {
     ok: boolean;
     status: number;
@@ -5,29 +7,70 @@ export interface ApiResult<T = Record<string, unknown>> {
     errors: Record<string, string>;
 }
 
-export type ApiMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+export type ApiMethod = "get" | "post" | "put" | "patch" | "delete";
 
-export async function apiRequest<T = Record<string, unknown>>(method: ApiMethod, url: string, body?: unknown): Promise<ApiResult<T>> {
+const signInPaths = /^\/api\/auth\/(login|register|logout|refresh)$/;
+
+let refreshing: Promise<boolean> | null = null;
+
+export function refreshSession(): Promise<boolean> {
+    refreshing ??= fetch("/api/auth/refresh", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+    })
+        .then((response) => response.ok)
+        .catch(() => false)
+        .finally(() => {
+            refreshing = null;
+        });
+
+    return refreshing;
+}
+
+function send(
+    method: ApiMethod,
+    url: string,
+    body?: unknown,
+): Promise<Response> {
     const isForm = body instanceof FormData;
-    const response = await fetch(url, {
+
+    return fetch(url, {
         method: method.toUpperCase(),
-        credentials: 'same-origin',
+        credentials: "same-origin",
         headers: {
-            Accept: 'application/json',
-            ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
+            Accept: "application/json",
+            ...(body !== undefined && !isForm
+                ? { "Content-Type": "application/json" }
+                : {}),
         },
-        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+        body:
+            body === undefined
+                ? undefined
+                : isForm
+                  ? body
+                  : JSON.stringify(body),
     });
+}
 
-    const data = (await response.json().catch(() => ({}))) as ApiResult<T>['data'] & { errors?: Record<string, string | string[]> };
-    const errors: Record<string, string> = {};
-    for (const [field, value] of Object.entries(data.errors ?? {})) {
-        errors[field] = Array.isArray(value) ? value[0] : value;
+export async function apiRequest<T = Record<string, unknown>>(
+    method: ApiMethod,
+    url: string,
+    body?: unknown,
+): Promise<ApiResult<T>> {
+    let response = await send(method, url, body);
+    if (
+        response.status === 401 &&
+        !signInPaths.test(url) &&
+        (await refreshSession())
+    ) {
+        response = await send(method, url, body);
     }
 
-    if (response.status === 422 && Object.keys(errors).length === 0 && data.message) {
-        errors.message = data.message;
-    }
+    const data = unwrap(
+        await response.json().catch(() => null),
+    ) as ApiResult<T>["data"];
+    const errors = fieldErrors(response.status, data);
 
     return { ok: response.ok, status: response.status, data, errors };
 }

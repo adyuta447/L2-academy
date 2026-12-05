@@ -6,20 +6,21 @@ import type { Sprite } from '@/components/atoms/pixel-art';
 import { SpriteTile } from '@/components/atoms/sprite-tile';
 import { StatusTag } from '@/components/atoms/status-tag';
 import { cn } from '@/lib/utils';
-import type { Skill } from '@/types/dashboard';
 import type { LessonStatus } from '@/types/learn';
+
+export type ActivityStatus = LessonStatus | 'published' | 'draft' | 'hidden';
 
 interface ActivityCardProps {
     title: string;
     meta: string;
-    status: LessonStatus;
+    status: ActivityStatus;
     href: string;
     sprite: Sprite;
 }
 
 export interface ActivityItem extends Omit<ActivityCardProps, 'sprite'> {
     id: number;
-    skill: Skill;
+    skill: string;
 }
 
 function Status({ status }: Pick<ActivityCardProps, 'status'>) {
@@ -40,7 +41,10 @@ function Status({ status }: Pick<ActivityCardProps, 'status'>) {
         );
     }
 
-    return <StatusTag tone={status === 'current' ? 'royal' : 'alice'}>{status === 'current' ? 'Up next' : 'Open'}</StatusTag>;
+    const tags = { current: ['royal', 'Up next'], open: ['alice', 'Open'], published: ['turquoise', 'Published'], draft: ['alice', 'Draft'], hidden: ['alice', 'Hidden'] } as const;
+    const [tone, text] = tags[status];
+
+    return <StatusTag tone={tone}>{text}</StatusTag>;
 }
 
 export function ActivityCard({ title, meta, status, href, sprite }: ActivityCardProps) {
@@ -68,7 +72,7 @@ export function ActivityCard({ title, meta, status, href, sprite }: ActivityCard
     }
 
     return (
-        <Link prefetch href={href} className={cn(base, 'px-outline l2-lift bg-white', status === 'current' && 'bg-l2-alice')}>
+        <Link prefetch={false} href={href} className={cn(base, 'px-outline l2-lift bg-white', status === 'current' && 'bg-l2-alice')}>
             {body}
         </Link>
     );

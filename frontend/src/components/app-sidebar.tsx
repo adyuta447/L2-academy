@@ -9,7 +9,8 @@ import type { SideNavEntry } from '@/components/molecules/side-nav-item';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/use-auth';
-import { adminMaterialsCreate, adminMockTestsCreate, adminPracticeCreate, blog, dashboard, learn, mockTest, practice, profileEdit } from '@/routes';
+import { can } from '@/lib/permissions';
+import { adminMaterials, adminMockTests, adminPractice, blog, dashboard, learn, mockTest, practice, profileEdit } from '@/routes';
 import '@/styles/landing.css';
 
 export const learnerNav: SideNavEntry[] = [
@@ -22,9 +23,9 @@ export const learnerNav: SideNavEntry[] = [
 ];
 
 const adminNav: SideNavEntry[] = [
-    { title: 'Add lesson', href: adminMaterialsCreate(), sprite: book },
-    { title: 'Add practice set', href: adminPracticeCreate(), sprite: pencil },
-    { title: 'Add mock test', href: adminMockTestsCreate(), sprite: monitor22x15 },
+    { title: 'Lessons', href: adminMaterials(), sprite: book },
+    { title: 'Practice sets', href: adminPractice(), sprite: pencil },
+    { title: 'Mock tests', href: adminMockTests(), sprite: monitor22x15 },
 ];
 
 export function AppSidebar() {
@@ -44,7 +45,7 @@ export function AppSidebar() {
 
                 <SidebarContent className="gap-6 py-5">
                     <SideNavGroup label="Learn" items={learnerNav} />
-                    {user?.role === 'admin' && <SideNavGroup label="Admin" items={adminNav} showLabel />}
+                    {can(user, 'manage-content') && <SideNavGroup label="Admin" items={adminNav} showLabel />}
                 </SidebarContent>
 
                 <SidebarFooter className="border-t-2 border-[var(--line)] p-3 group-data-[collapsible=icon]:items-center">
