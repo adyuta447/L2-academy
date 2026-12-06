@@ -1,10 +1,10 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { apiUrl } from "@/lib/api/base";
 import { unwrap } from "@/lib/api/jsend";
 import { demoGet, demoRole, isDemo } from "@/lib/demo";
 
-const apiUrl = process.env.API_URL ?? "http://localhost:8080";
 
 export async function apiGet<T>(path: string): Promise<T> {
     if (isDemo) {

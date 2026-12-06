@@ -225,6 +225,10 @@ func TestRefreshRotationAndReuseDetection(t *testing.T) {
 		t.Fatalf("refresh = %d %s", r.Code, r.Body)
 	}
 	second := r.Cookie("l2_refresh")
+	access := r.Cookie("l2_access")
+	if access == nil {
+		t.Fatal("refresh did not issue an access cookie")
+	}
 	if second == nil || second.Value == first.Value {
 		t.Fatal("refresh token was not rotated")
 	}
@@ -250,6 +254,9 @@ func TestRefreshRotationAndReuseDetection(t *testing.T) {
 
 		if legit := app.Do(jsonPost, "/api/auth/refresh", `{}`, testutil.WithCookies(second)); legit.Code != 401 {
 			t.Errorf("the rotated token of a compromised family = %d, want 401", legit.Code)
+		}
+		if protected := app.Do("GET", "/api/profile", "", testutil.WithCookies(access)); protected.Code != 401 {
+			t.Errorf("access token from a compromised family = %d, want 401", protected.Code)
 		}
 	})
 }

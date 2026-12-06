@@ -17,6 +17,7 @@ import { QuestionListEditor } from '@/components/organisms/question-list-editor'
 import { contentPayload, levelOptions, skillOptions } from '@/lib/admin/content';
 import { isBlankQuiz, nextPosition, quizPayload } from '@/lib/admin/materials';
 import { checkVideo, videoTypes } from '@/lib/admin/video';
+import { apiSrc } from '@/lib/api/base';
 import { api } from '@/lib/api/endpoints';
 import { apiRequest } from '@/lib/api/request';
 import type { ApiResult } from '@/lib/api/request';
@@ -123,7 +124,7 @@ export function LessonForm({ lesson, taken = [] }: LessonFormProps) {
 
                 <Panel id="lesson-material" title="2. Video" description="Learners watch this before they take the quiz.">
                     <div className="grid gap-5">
-                        {videoUrl && <video key={videoUrl} src={videoUrl} controls preload="metadata" aria-label="Current lesson video" className="aspect-video w-full bg-l2-indigo" />}
+                        {videoUrl && <video key={videoUrl} src={apiSrc(videoUrl)} controls preload="metadata" aria-label="Current lesson video" className="aspect-video w-full bg-l2-indigo" />}
                         <FileField
                             key={videoUrl}
                             id="lesson-video"

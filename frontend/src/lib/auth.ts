@@ -1,10 +1,10 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { apiSrc, apiUrl } from '@/lib/api/base';
 import { unwrap } from '@/lib/api/jsend';
 import { demoRole, demoUser, isDemo } from '@/lib/demo';
 import type { User } from '@/types';
 
-const apiUrl = process.env.API_URL ?? 'http://localhost:8080';
 
 export interface AuthState {
     user: User | null;
@@ -30,7 +30,7 @@ export async function getAuth(): Promise<AuthState> {
         }
         const body = unwrap(await response.json()) as { user: User | null; password_rules?: string };
 
-        return { user: body.user, passwordRules: body.password_rules ?? guest.passwordRules };
+        return { user: body.user && { ...body.user, avatar: apiSrc(body.user.avatar) ?? null }, passwordRules: body.password_rules ?? guest.passwordRules };
     } catch {
         return guest;
     }

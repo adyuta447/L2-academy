@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const apiUrl = process.env.API_URL ?? 'http://localhost:8080';
+import { apiUrl } from '@/lib/api/base';
 
 export async function proxy(request: NextRequest) {
     if (process.env.DEMO_MODE === 'true') {
@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
     matcher: [
         {
-            source: '/((?!_next/|api/|uploads/|.*\\..*).*)',
+            source: '/((?!_next/|api/|.*\\..*).*)',
             has: [{ type: 'cookie', key: 'l2_refresh' }],
             missing: [{ type: 'cookie', key: 'l2_access' }],
         },

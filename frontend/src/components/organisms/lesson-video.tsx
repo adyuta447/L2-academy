@@ -8,6 +8,7 @@ import { PixelButton } from '@/components/atoms/pixel-button';
 import { ProgressBar } from '@/components/atoms/progress-bar';
 import { Panel } from '@/components/molecules/panel';
 import { useMediaRecovery } from '@/hooks/use-media-recovery';
+import { apiSrc } from '@/lib/api/base';
 import { api } from '@/lib/api/endpoints';
 import { apiRequest } from '@/lib/api/request';
 import { clock } from '@/lib/clock';
@@ -116,7 +117,7 @@ export function LessonVideo({ lessonId, title, video }: LessonVideoProps) {
     return (
         <Panel id="video-title" title="Watch the lesson" description={completed ? 'You have watched this video. The quiz below is open.' : 'Watch the whole video to open the quiz. Parts you skip do not count.'}>
             <video
-                src={video.url}
+                src={apiSrc(video.url)}
                 controls
                 playsInline
                 preload="metadata"

@@ -10,7 +10,7 @@ export default async function Page({ params }: PageProps<'/admin/tryouts/[tryout
     const props = await apiGet<ComponentProps<typeof AdminSubtestsPage>>(api.admin.subtests(tryout));
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Kelola Try Out', href: adminTryoutsIndex() }, { title: '7 Subtes', href: '#' }]}>
+        <AppLayout breadcrumbs={[{ title: 'Kelola Try Out', href: adminTryoutsIndex() }, { title: 'Bagian Tes', href: '#' }]}>
             <AdminSubtestsPage {...props} />
         </AppLayout>
     );

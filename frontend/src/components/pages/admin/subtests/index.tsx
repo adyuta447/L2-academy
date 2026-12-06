@@ -18,14 +18,13 @@ import { api } from '@/lib/api/endpoints';
 
 interface SubtestAdminItem {
     id: number;
-    subtest_type: string;
-    short_label: string;
-    category: string;
+    kind: string;
     title: string;
+    position: number;
     duration_minutes: number;
     question_count: number;
     actual_questions_count: number;
-    order_index: number;
+    parts: { key: string; label: string; question_count: number; actual: number }[];
 }
 
 interface AdminSubtestsProps {
@@ -34,22 +33,24 @@ interface AdminSubtestsProps {
         code: string;
         title: string;
         is_active: boolean;
+        has_sessions: boolean;
     };
-    subtests: SubtestAdminItem[];
+    sections: SubtestAdminItem[];
 }
 
 function SubtestConfigCard({
     tryoutId,
     subtest,
+    locked,
 }: {
     tryoutId: number;
     subtest: SubtestAdminItem;
+    locked: boolean;
 }) {
     const [editing, setEditing] = useState(false);
     const { data, setData, put, processing } = useForm({
         title: subtest.title,
         duration_minutes: subtest.duration_minutes,
-        question_count: subtest.question_count,
     });
 
     const handleSave = (e: FormEvent) => {
@@ -68,14 +69,16 @@ function SubtestConfigCard({
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-xs font-extrabold text-[#2563EB]">
-                            #{subtest.order_index} • {subtest.short_label}
+                            #{subtest.position}
                         </span>
                         <span className="text-xs font-medium text-slate-500">
-                            {subtest.category}
+                            {subtest.parts.map((p) => `${p.label} ${p.actual}/${p.question_count}`).join(' • ')}
                         </span>
                     </div>
                     <button
                         type="button"
+                        disabled={locked}
+                        title={locked ? 'Paket sudah memiliki percobaan: durasi terkunci. Salin paketnya untuk mengubah.' : undefined}
                         onClick={() => setEditing((v) => !v)}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-[#2563EB]"
                     >
@@ -93,7 +96,7 @@ function SubtestConfigCard({
                         onSubmit={handleSave}
                         className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5"
                     >
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-600 uppercase">
                                     Durasi (Menit)
@@ -113,24 +116,6 @@ function SubtestConfigCard({
                                     className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs font-bold"
                                 />
                             </div>
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-600 uppercase">
-                                    Target Soal
-                                </label>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    max="100"
-                                    value={data.question_count}
-                                    onChange={(e) =>
-                                        setData(
-                                            'question_count',
-                                            Number(e.target.value),
-                                        )
-                                    }
-                                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs font-bold"
-                                />
-                            </div>
                         </div>
                         <Button
                             type="submit"
@@ -139,7 +124,7 @@ function SubtestConfigCard({
                             className="h-8 w-full rounded-lg bg-[#2563EB] text-xs text-white"
                         >
                             <Save className="mr-1.5 size-3.5" />
-                            Simpan Konfigurasi Subtes
+                            Simpan Durasi Bagian
                         </Button>
                     </form>
                 ) : (
@@ -190,11 +175,11 @@ function SubtestConfigCard({
 
 export default function AdminSubtestsPage({
     tryout,
-    subtests = [],
+    sections = [],
 }: AdminSubtestsProps) {
     return (
         <>
-            <title>{`7 Subtes • ${tryout.title} • Admin | L2 Academy`}</title>
+            <title>{`Bagian Tes • ${tryout.title} • Admin | L2 Academy`}</title>
             <div className="flex flex-1 flex-col gap-6 bg-[#F8FAFC] p-4 md:p-6 dark:bg-neutral-950">
                 <div className="flex items-center justify-between">
                     <Button
@@ -216,22 +201,23 @@ export default function AdminSubtestsPage({
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
                     <div className="flex items-center gap-2 text-xs font-bold text-[#2563EB]">
                         <Layers className="size-4" />
-                        Konfigurasi 7 Subtes UTBK-SNBT
+                        Konfigurasi Bagian TOEFL ITP
                     </div>
                     <h1 className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
                         {tryout.title}
                     </h1>
                     <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                        Pilih salah satu dari 7 subtes di bawah ini untuk menambahkan atau mengubah butir soal, opsi jawaban A–E, dan pembahasan.
+                        Pilih salah satu bagian di bawah ini untuk menambahkan atau mengubah stimulus (bacaan/audio), butir soal, opsi jawaban A–D, dan pembahasan.
                     </p>
                 </div>
 
                 <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                    {subtests.map((sub) => (
+                    {sections.map((sub) => (
                         <SubtestConfigCard
                             key={sub.id}
                             tryoutId={tryout.id}
                             subtest={sub}
+                            locked={tryout.has_sessions}
                         />
                     ))}
                 </div>

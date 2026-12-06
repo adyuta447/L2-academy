@@ -24,6 +24,7 @@ export function ProfileDetailsForm({ user }: { user: User }) {
                             <FormField label="Email address" name="email" type="email" defaultValue={user.email} error={errors.email} required autoComplete="email" />
                             <FormField label="Phone number" name="phone_number" type="tel" defaultValue={user.phone_number ?? ''} error={errors.phone_number} autoComplete="tel" />
                         </div>
+                        <FormField label="Current password" name="current_password" type="password" error={errors.current_password} autoComplete="current-password" hint="Only needed when you change your email address." />
                         <FormField label="About you" name="bio" multiline defaultValue={user.bio ?? ''} error={errors.bio} hint="Optional. A line or two about why you are learning English." />
 
                         {!user.email_verified_at && (

@@ -28,22 +28,22 @@ interface AdminTryoutItem {
     questions_count: number;
     target_questions_count: number;
     duration_minutes: number;
-    subtests_count: number;
+    sections_count: number;
     sessions_count: number;
     created_at: string | null;
 }
 
 export default function AdminTryoutsIndex({
-    tryouts = [],
+    items: tryouts = [],
 }: {
-    tryouts: AdminTryoutItem[];
+    items: AdminTryoutItem[];
 }) {
     const visit = useVisit();
 
     const handleDelete = (item: AdminTryoutItem) => {
         if (
             window.confirm(
-                `Hapus paket Try Out "${item.title}" beserta seluruh subtes dan soal di dalamnya?`,
+                `Hapus paket Try Out "${item.title}" beserta seluruh bagian dan soal di dalamnya?`,
             )
         ) {
             void visit('delete', api.admin.tryout(item.id));
@@ -114,7 +114,7 @@ export default function AdminTryoutsIndex({
                                 <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-500">
                                     <span className="inline-flex items-center gap-1.5">
                                         <Layers className="size-3.5 text-[#2563EB]" />
-                                        {item.subtests_count} Subtes
+                                        {item.sections_count} Bagian
                                     </span>
                                     <span className="inline-flex items-center gap-1.5">
                                         <FileQuestion className="size-3.5 text-[#2563EB]" />

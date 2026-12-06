@@ -77,6 +77,14 @@ func (r TokenRepository) FindReset(ctx context.Context, userID uint) (*models.Pa
 	return &row, nil
 }
 
+// ConsumeReset atomically consumes only the presented, still-valid reset token.
+// A replaced or already consumed token must not authorize another password change.
+func (r TokenRepository) ConsumeReset(ctx context.Context, userID uint, hash []byte, validAfter time.Time) (bool, error) {
+	res := r.db.WithContext(ctx).Where("user_id = ? AND token_hash = ? AND created_at >= ?", userID, hash, validAfter).
+		Delete(&models.PasswordResetToken{})
+	return res.RowsAffected == 1, res.Error
+}
+
 // DeleteReset removes the user's reset request.
 func (r TokenRepository) DeleteReset(ctx context.Context, userID uint) error {
 	return r.db.WithContext(ctx).Where("user_id = ?", userID).Delete(&models.PasswordResetToken{}).Error

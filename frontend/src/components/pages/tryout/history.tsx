@@ -3,39 +3,26 @@
 import Link from 'next/link';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { tryoutHistory, tryoutIndex, tryoutResult } from '@/routes';
-
-interface SubtestScoreItem {
-    subtest_id: number;
-    subtest_type: string;
-    short_label: string;
-    title: string;
-    scaled_score: number;
-    correct_count: number;
-    wrong_count: number;
-    unanswered_count: number;
-}
+import { tryoutIndex, tryoutResult } from '@/routes';
 
 interface HistoryRecord {
     id: number;
+    token: string;
+    tryout: {
+        id: number;
+        code: string;
+        title: string;
+    };
     total_score: number;
-    percentile: number;
-    subtest_scores: SubtestScoreItem[];
+    cefr_level: string;
+    sections: { kind: string; title: string; scaled_score: number; correct: number; total: number }[];
     correct_count: number;
     wrong_count: number;
     unanswered_count: number;
     total_questions: number;
     accuracy: number;
+    finish_reason: string;
     completed_at: string | null;
-    tryout: {
-        id: number;
-        code: string;
-        title: string;
-    } | null;
-    session: {
-        token: string;
-        subtest_order_mode: 'sequential' | 'random';
-    } | null;
 }
 
 function formatDate(dateString: string | null): string {
@@ -54,7 +41,7 @@ function formatDate(dateString: string | null): string {
 
 function HistoryScoreRing({
     score,
-    max = 1000,
+    max = 677,
     size = 56,
     strokeWidth = 4.5,
 }: {
@@ -109,9 +96,9 @@ function HistoryScoreRing({
 }
 
 export default function TryoutHistoryPage({
-    histories = [],
+    items: histories = [],
 }: {
-    histories: HistoryRecord[];
+    items: HistoryRecord[];
 }) {
     return (
         <>
@@ -143,7 +130,7 @@ export default function TryoutHistoryPage({
                                 Belum Ada Riwayat Try Out
                             </h2>
                             <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500 dark:text-neutral-400">
-                                Kamu belum menyelesaikan paket try out. Mulai pengerjaan untuk melihat riwayat dan skor IRT kamu.
+                                Kamu belum menyelesaikan paket try out. Mulai pengerjaan untuk melihat riwayat dan skor kamu.
                             </p>
                             <Button
                                 asChild
@@ -162,11 +149,10 @@ export default function TryoutHistoryPage({
                                     <div className="flex items-center justify-between p-4.5 sm:p-5">
                                         <div className="min-w-0 pr-4">
                                             <h2 className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-white">
-                                                {item.tryout?.title ??
-                                                    'Tryout UTBK-SNBT'}
+                                                {item.tryout.title}
                                             </h2>
                                             <p className="mt-1 text-xs font-medium text-slate-400 dark:text-neutral-400">
-                                                {formatDate(item.completed_at)}
+                                                {formatDate(item.completed_at)} · CEFR {item.cefr_level} · {Math.round(item.accuracy)}% benar
                                             </p>
                                         </div>
 
@@ -176,20 +162,12 @@ export default function TryoutHistoryPage({
                                     </div>
 
                                     <div className="border-t border-slate-100 px-4.5 py-3 sm:px-5 dark:border-neutral-800">
-                                        {item.session?.token ? (
-                                            <Link
-                                                href={tryoutResult(
-                                                    item.session.token,
-                                                )}
-                                                className="inline-block text-xs font-bold text-[#0284C7] transition hover:text-[#0369A1] sm:text-sm dark:text-sky-400 dark:hover:text-sky-300"
-                                            >
-                                                Lihat Hasil
-                                            </Link>
-                                        ) : (
-                                            <span className="text-xs text-slate-400">
-                                                Hasil tidak tersedia
-                                            </span>
-                                        )}
+                                        <Link
+                                            href={tryoutResult(item.token)}
+                                            className="inline-block text-xs font-bold text-[#0284C7] transition hover:text-[#0369A1] sm:text-sm dark:text-sky-400 dark:hover:text-sky-300"
+                                        >
+                                            Lihat Hasil
+                                        </Link>
                                     </div>
                                 </div>
                             ))}
