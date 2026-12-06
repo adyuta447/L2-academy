@@ -3,23 +3,24 @@ import { Notice } from '@/components/atoms/notice';
 import { LevelTabs } from '@/components/molecules/level-tabs';
 import { NextUpCard } from '@/components/molecules/next-up-card';
 import { PageIntro } from '@/components/molecules/page-intro';
+import { PlanNotice } from '@/components/molecules/plan-notice';
 import { ActivityList } from '@/components/organisms/activity-list';
 import { AppPage } from '@/components/templates/app-page';
 import { skills } from '@/lib/learn/skills';
 import { learn, learnMaterial, preTest } from '@/routes';
 import type { LearnData } from '@/types/learn';
 
-export default function Learn({ placement, level, levels, lessons }: LearnData) {
+export default function Learn({ placement, level, levels, lessons, access }: LearnData & { access: boolean }) {
     const summary = levels.find((item) => item.level === level);
     const next = lessons.find((lesson) => lesson.status === 'current' || lesson.status === 'open');
     const previous = levels[levels.findIndex((item) => item.level === level) - 1];
-    const items = lessons.map((lesson, index) => ({
+    const items = lessons.map((lesson) => ({
         id: lesson.id,
         title: lesson.title,
         skill: lesson.skill,
-        status: lesson.status,
+        status: access ? lesson.status : ('locked' as const),
         href: learnMaterial(lesson.id),
-        meta: `Lesson ${index + 1}, ${skills[lesson.skill].label}, ${lesson.minutes} min`,
+        meta: `Lesson ${lesson.position}, ${skills[lesson.skill].label}, ${lesson.minutes} min`,
     }));
 
     return (
@@ -27,7 +28,7 @@ export default function Learn({ placement, level, levels, lessons }: LearnData) 
             <PageIntro
                 eyebrow="Learn"
                 title={`Your ${level} lessons.`}
-                lead={placement ? 'Lessons open one at a time. Finish a lesson and its quiz to unlock the next one.' : 'Take the pre-test first so we can place you at the right level.'}
+                lead={placement ? 'Each skill opens one lesson at a time. Finish a lesson and its quiz to unlock the next one.' : 'Take the pre-test first so we can place you at the right level.'}
                 aside={
                     !placement && (
                         <Cta href={preTest()} withArrow className="justify-self-start lg:justify-self-end">
@@ -39,13 +40,15 @@ export default function Learn({ placement, level, levels, lessons }: LearnData) 
 
             <LevelTabs levels={levels} current={level} href={learn} />
 
-            {placement && summary && !summary.locked && (
+            {!access && <PlanNotice>Lessons come with a plan. Pick one to start learning.</PlanNotice>}
+
+            {access && placement && summary && !summary.locked && (
                 <NextUpCard done={summary.done} total={summary.total} next={next && { title: next.title, href: learnMaterial(next.id), label: next.status === 'current' ? 'Continue' : 'Start' }} />
             )}
 
-            {summary?.locked && previous && (
+            {access && summary?.locked && previous && (
                 <Notice>
-                    {level} opens once you finish every {previous.level} lesson. Here is what is waiting for you.
+                    {level} opens skill by skill. Finish every {previous.level} lesson in one skill to start that skill here.
                 </Notice>
             )}
 

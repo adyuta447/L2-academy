@@ -38,7 +38,7 @@ export function FormField({
                     name={name}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}
-                    className="min-h-28 w-full px-3 py-2.5"
+                    className="min-h-28 w-full px-3 py-2.5 !h-auto"
                     {...(props as ComponentProps<"textarea">)}
                 />
             ) : (

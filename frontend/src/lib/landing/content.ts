@@ -29,20 +29,23 @@ export const nav: readonly { id: string; label: string; page?: LandingPage }[] =
         { id: "faq", label: "FAQ" },
     ];
 
-export const meta: Record<LandingPage, { title: string; description: string }> = {
-    home: {
-        title: "English and TOEFL ITP prep",
-        description: site.description,
-    },
-    about: {
-        title: "About",
-        description: "What L2 Academy is, how learning works here, and the team behind it.",
-    },
-    blog: {
-        title: "Blog",
-        description: "Short reads on English, study habits and TOEFL ITP preparation.",
-    },
-};
+export const meta: Record<LandingPage, { title: string; description: string }> =
+    {
+        home: {
+            title: "English and TOEFL ITP prep",
+            description: site.description,
+        },
+        about: {
+            title: "About",
+            description:
+                "What L2 Academy is, how learning works here, and the team behind it.",
+        },
+        blog: {
+            title: "Blog",
+            description:
+                "Short reads on English, study habits and TOEFL ITP preparation.",
+        },
+    };
 
 export const levels = ["A1", "A2", "B1", "B2", "C1"] as const;
 
@@ -55,7 +58,16 @@ export const hero = {
 export const aboutHero = {
     tag: "About L2",
     lines: ["Second language.", "Next level."],
-    greetings: ["Halo", "Hello", "Hola", "Bonjour", "Ciao", "Hallo", "Olá", "Konnichiwa"],
+    greetings: [
+        "Halo",
+        "Hello",
+        "Hola",
+        "Bonjour",
+        "Ciao",
+        "Hallo",
+        "Olá",
+        "Konnichiwa",
+    ],
     body: "L2 Academy is where you build the language you are learning and take the next step up from where you are today, one clear lesson at a time.",
     meanings: [
         {
@@ -226,27 +238,41 @@ export const toefl = {
             name: "Listening",
             label: "Question 7 · Short talk",
             prompt: "What does the woman suggest the man do?",
-            options: ["Ask for more time", "Skip the lecture", "Start the essay tonight", "Change his topic"],
+            options: [
+                "Ask for more time",
+                "Skip the lecture",
+                "Start the essay tonight",
+                "Change his topic",
+            ],
             answer: 2,
-            explanation: "She says: \"If you start tonight, you will have the weekend to revise.\"",
+            explanation:
+                'She says: "If you start tonight, you will have the weekend to revise."',
         },
         {
             name: "Reading",
             label: "Question 12 · Vocabulary",
-            passage: "Coral reefs cover less than one percent of the ocean floor, yet they support about a quarter of all marine species. Many reef fish rely on the coral for shelter and food.",
+            passage:
+                "Coral reefs cover less than one percent of the ocean floor, yet they support about a quarter of all marine species. Many reef fish rely on the coral for shelter and food.",
             highlight: "shelter",
-            prompt: "The word \"shelter\" in the passage is closest in meaning to",
+            prompt: 'The word "shelter" in the passage is closest in meaning to',
             options: ["protection", "light", "warmth", "space"],
             answer: 0,
-            explanation: "Fish hide in the coral to stay safe, so shelter here means protection.",
+            explanation:
+                "Fish hide in the coral to stay safe, so shelter here means protection.",
         },
         {
             name: "Writing",
             label: "Question 3 · Find the error",
-            parts: ["The number of", "students who takes", "the test has grown", "every year."],
+            parts: [
+                "The number of",
+                "students who takes",
+                "the test has grown",
+                "every year.",
+            ],
             prompt: "Which underlined part must be changed?",
             answer: 1,
-            explanation: "Who refers to students, which is plural, so the verb should be take.",
+            explanation:
+                "Who refers to students, which is plural, so the verb should be take.",
         },
     ],
     disclaimer:
@@ -395,22 +421,26 @@ export const team: {
             placeholder: true,
         },
         {
-            name: "Team member",
-            role: "Role to be added",
-            bio: "A short bio about this person will appear here.",
-            placeholder: true,
+            name: "Naufal Agha Nasrivai",
+            role: "Marketing & english teacher",
+            bio: "Teaches English and helps more learners find L2.",
+            instagram: "https://www.instagram.com/naufalagh/",
+            linkedin: "https://www.linkedin.com/in/naufal-nasrivai-296051340/",
         },
         {
-            name: "Team member",
-            role: "Role to be added",
-            bio: "A short bio about this person will appear here.",
-            placeholder: true,
+            name: "Muhammad Alfaridzi",
+            role: "Developer & Logic Teacher",
+            bio: "Builds the platform and teaches logic.",
+            instagram: "https://www.instagram.com/alfr.dz1/",
+            linkedin:
+                "https://www.linkedin.com/in/muhammad-alfaridzi-810842348/",
         },
         {
-            name: "Yuta",
-            role: "Developer",
-            bio: "A short bio about this person will appear here.",
-            placeholder: true,
+            name: "Jan Agra Adyuta H.",
+            role: "Developer & Co-Partner",
+            bio: "Builds how L2 looks and feels, in partnership with Arkakode.",
+            instagram: "https://www.instagram.com/atuuuy_/",
+            linkedin: "https://www.linkedin.com/in/jan-agra-adyuta-harnowo/",
         },
     ],
 };

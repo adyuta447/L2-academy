@@ -1,9 +1,10 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { demoCookie, demoGet, demoRole, demoUser, isDemo } from '@/lib/demo';
-import { demoQuiz } from '@/lib/demo-learn';
+import { demoQuizAnswer } from '@/lib/demo-learn';
 import { demoMockSubmit } from '@/lib/demo-mock-test';
-import { demoPracticeCheck } from '@/lib/demo-practice';
+import { demoPracticeSubmit } from '@/lib/demo-practice';
+import { demoPreTestResult } from '@/lib/demo-pre-test';
 
 type Context = { params: Promise<{ path: string[] }> };
 
@@ -50,18 +51,24 @@ export async function POST(request: Request, { params }: Context) {
         return NextResponse.json({ redirect: '/' });
     }
 
-    const quiz = /^learn\/(\d+)\/quiz$/.exec(action);
+    const quiz = /^learn\/(\d+)\/quiz\/(\d+)$/.exec(action);
     if (quiz && (await demoRole())) {
-        const body = (await request.json().catch(() => ({}))) as { answers?: Record<string, number> };
-        const result = demoQuiz(Number(quiz[1]), body.answers ?? {});
+        const body = (await request.json().catch(() => ({}))) as { selected?: number };
+        const result = demoQuizAnswer(Number(quiz[1]), Number(quiz[2]), body.selected ?? -1);
 
         return result ? NextResponse.json(result) : notAvailable();
     }
 
-    const check = /^practice\/(\d+)\/check$/.exec(action);
-    if (check && (await demoRole())) {
-        const body = (await request.json().catch(() => ({}))) as { answers?: Record<string, number> };
-        const result = demoPracticeCheck(Number(check[1]), body.answers ?? {});
+    if (action === 'pretest/attempts' && (await demoRole())) {
+        const body = (await request.json().catch(() => ({}))) as { answers?: Parameters<typeof demoPreTestResult>[0] };
+
+        return NextResponse.json(demoPreTestResult(body.answers ?? []));
+    }
+
+    const attempt = /^practice\/(\d+)\/attempts$/.exec(action);
+    if (attempt && (await demoRole())) {
+        const body = (await request.json().catch(() => ({}))) as { answers?: Parameters<typeof demoPracticeSubmit>[1] };
+        const result = demoPracticeSubmit(Number(attempt[1]), body.answers ?? []);
 
         return result ? NextResponse.json(result) : notAvailable();
     }
@@ -78,17 +85,24 @@ export async function POST(request: Request, { params }: Context) {
         return result ? NextResponse.json(result) : notAvailable();
     }
 
-    return write();
+    return write(request, { params });
 }
+
+const adminLists: Record<string, string> = { materials: '/admin/materials', 'practice-sets': '/admin/practice', 'mock-tests': '/admin/mock-tests' };
 
 const demoReadOnly = () => NextResponse.json({ message: 'Changes are not saved in demo mode.' }, { status: 403 });
 
-async function write() {
+async function write(request: Request, { params }: Context) {
     if (!isDemo) {
         return notAvailable();
     }
-    if (!(await demoRole())) {
+    const role = await demoRole();
+    if (!role) {
         return NextResponse.json({ message: 'Please log in first.', redirect: '/login' }, { status: 401 });
+    }
+    const [scope, kind] = (await params).path;
+    if (scope === 'admin' && Object.hasOwn(adminLists, kind) && role === 'admin' && request.method !== 'DELETE') {
+        return NextResponse.json({ message: 'Saved. Demo mode does not keep changes.', redirect: adminLists[kind], material: { id: 1, minutes: 1, video_url: null }, set: { id: 1, audio_url: null } });
     }
 
     return demoReadOnly();

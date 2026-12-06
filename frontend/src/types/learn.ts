@@ -13,6 +13,7 @@ export interface LessonSummary {
     id: number;
     title: string;
     skill: Skill;
+    position: number;
     minutes: number;
     status: LessonStatus;
 }
@@ -30,6 +31,23 @@ export interface QuizQuestion {
     options: string[];
 }
 
+export interface LessonQuizResult {
+    selected: number;
+    correct: boolean;
+    explanation: string;
+}
+
+export interface LessonQuizQuestion extends QuizQuestion {
+    result: LessonQuizResult | null;
+}
+
+export interface LessonVideoState {
+    url: string;
+    duration_seconds: number;
+    watched_seconds: number;
+    completed: boolean;
+}
+
 export interface Lesson {
     id: number;
     title: string;
@@ -41,7 +59,8 @@ export interface Lesson {
     intro: string;
     audio: string | null;
     sections: { heading: string; body: string[] }[];
-    quiz: QuizQuestion[];
+    video: LessonVideoState;
+    quiz: { unlocked: boolean; answered: number; total: number };
     done: boolean;
     next_id: number | null;
 }

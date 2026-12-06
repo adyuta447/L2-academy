@@ -1,55 +1,16 @@
 import 'server-only';
-import { levels } from '@/lib/landing/content';
-import type { CefrLevel, Skill } from '@/types/dashboard';
-import type { LessonStatus, QuizResult } from '@/types/learn';
-import type { PracticeData, PracticeSet } from '@/types/practice';
+import type { AdminPracticeSetData, AdminPracticeSetView } from '@/types/admin';
+import type { PracticeCategory, PracticeResult, PracticeSet, PracticeSetSummary } from '@/types/practice';
 
-const placement: CefrLevel = 'B1';
-
-const sets: Record<CefrLevel, [Skill, string][]> = {
-    A1: [
-        ['reading', 'Everyday signs'],
-        ['listening', 'Numbers and times'],
-        ['writing', 'Basic word order'],
-        ['speaking', 'Choosing a polite reply'],
-        ['reading', 'Short personal notes'],
-    ],
-    A2: [
-        ['listening', 'Short phone messages'],
-        ['reading', 'Timetables and schedules'],
-        ['writing', 'Past simple forms'],
-        ['speaking', 'Asking for help'],
-        ['reading', 'Short news items'],
-    ],
-    B1: [
-        ['reading', 'Topic sentences'],
-        ['listening', 'Short conversations'],
-        ['writing', 'Connectors and linking words'],
-        ['reading', 'Vocabulary in context'],
-        ['listening', 'Main idea in short talks'],
-        ['writing', 'Subject and verb agreement'],
-        ['speaking', 'Giving reasons'],
-        ['reading', 'Details in a passage'],
-    ],
-    B2: [
-        ['reading', 'Inference questions'],
-        ['listening', 'Longer conversations'],
-        ['writing', 'Error recognition'],
-        ['reading', 'Reference words'],
-        ['listening', 'Academic talks'],
-        ['writing', 'Parallel structure'],
-    ],
-    C1: [
-        ['reading', 'Author purpose and tone'],
-        ['listening', 'Implied meaning'],
-        ['writing', 'Complex sentence structure'],
-        ['reading', 'Long academic passages'],
-        ['listening', 'Lecture details'],
-        ['writing', 'Advanced error recognition'],
-    ],
-};
-
-const doneCount: Partial<Record<CefrLevel, number>> = { A1: 3, A2: 2, B1: 4 };
+const sets: [PracticeCategory, string, boolean][] = [
+    ['reading', 'Bees in the city', true],
+    ['reading', 'Topic sentences', false],
+    ['listening', 'Short conversations', true],
+    ['listening', 'Main idea in short talks', false],
+    ['structure', 'Subject and verb agreement', true],
+    ['structure', 'Parallel structure', false],
+    ['written_expression', 'An opinion on city gardens', false],
+];
 
 const passage = {
     heading: 'Bees in the city',
@@ -93,95 +54,63 @@ const questions = [
     },
 ];
 
-function setId(level: CefrLevel, index: number) {
-    return (levels.indexOf(level) + 1) * 100 + index + 1;
+const prompt = 'Some people think cities should turn empty lots into gardens. Do you agree? Give two reasons and an example for each.';
+
+function find(id: number) {
+    const found = sets[id - 1];
+
+    return found && { skill: found[0], title: found[1], attempted: found[2] };
 }
 
-function status(level: CefrLevel, index: number): LessonStatus {
-    const offset = levels.indexOf(level) - levels.indexOf(placement);
-    if (offset > 0) {
-        return 'locked';
-    }
-    const done = doneCount[level] ?? 0;
-    if (index < done) {
-        return 'done';
-    }
+const graded = (skill: string) => skill !== 'written_expression' && skill !== 'speaking';
 
-    return offset === 0 && index === done ? 'current' : 'open';
+export function demoPractice(): { sets: PracticeSetSummary[] } {
+    return { sets: sets.map(([skill, title, attempted], i) => ({ id: i + 1, skill, title, attempted, questions_count: graded(skill) ? questions.length : 0 })) };
 }
 
-function best(level: CefrLevel, index: number) {
-    return status(level, index) === 'done' ? questions.length - (index % 3) : null;
-}
-
-function minutes(index: number) {
-    return 6 + (index % 3) * 2;
-}
-
-export function demoPractice(requested: string | null): PracticeData {
-    const level = levels.find((item) => item === requested) ?? placement;
-
-    return {
-        placement,
-        level,
-        levels: levels.map((item) => ({
-            level: item,
-            done: sets[item].filter((_, index) => status(item, index) === 'done').length,
-            total: sets[item].length,
-            locked: levels.indexOf(item) > levels.indexOf(placement),
-        })),
-        sets: sets[level].map(([skill, title], index) => ({ id: setId(level, index), title, skill, questions: questions.length, minutes: minutes(index), status: status(level, index), best: best(level, index) })),
-    };
-}
-
-function findSet(id: number) {
-    for (const level of levels) {
-        const index = sets[level].findIndex((_, i) => setId(level, i) === id);
-        if (index >= 0) {
-            return { level, index };
-        }
-    }
-
-    return null;
-}
-
-export function demoPracticeSet(id: number): PracticeSet | { message: string; redirect?: string } | undefined {
-    const found = findSet(id);
-    if (!found) {
+export function demoPracticeSet(id: number): { set: PracticeSet } | undefined {
+    const set = find(id);
+    if (!set) {
         return undefined;
     }
-    const { level, index } = found;
-    if (status(level, index) === 'locked') {
-        return { message: 'This practice set opens once you reach its level.', redirect: `/practice?level=${level}` };
-    }
-    const [skill, title] = sets[level][index];
 
     return {
-        id,
-        title,
-        level,
-        skill,
-        minutes: minutes(index),
-        position: index + 1,
-        total: sets[level].length,
-        intro: 'Read the passage, then answer the questions. Each answer comes with an explanation once you check.',
-        audio: null,
-        sections: [passage],
-        questions: questions.map(({ prompt, options }, i) => ({ id: i + 1, prompt, options })),
-        best: best(level, index),
-        next_id: index + 1 < sets[level].length ? setId(level, index + 1) : null,
+        set: {
+            id,
+            skill: set.skill,
+            title: set.title,
+            passage: set.skill === 'written_expression' ? prompt : [passage.heading, ...passage.body].join('\n\n'),
+            audio_url: null,
+            questions: graded(set.skill) ? questions.map(({ prompt: text, options }, i) => ({ id: i + 1, type: 'mcq' as const, prompt: text, options })) : [],
+        },
     };
 }
 
-export function demoPracticeCheck(id: number, answers: Record<string, number>): QuizResult | undefined {
-    if (!findSet(id)) {
+export function demoPracticeSubmit(id: number, answers: { question_id: number; selected?: number }[]): { result: PracticeResult } | undefined {
+    if (!find(id)) {
         return undefined;
     }
-    const results = questions.map((question, i) => ({ question_id: i + 1, correct: question.correct, explanation: question.explanation }));
+    const items = questions.map(({ prompt: text, options, correct, explanation }, i) => {
+        const selected = answers.find((answer) => answer.question_id === i + 1)?.selected ?? null;
 
-    return {
-        score: results.filter((result) => answers[result.question_id] === result.correct).length,
-        total: results.length,
-        answers: results,
-    };
+        return { id: i + 1, type: 'mcq' as const, prompt: text, options, selected, text: null, correct: selected === correct, correct_index: correct, accepted: [], explanation };
+    });
+
+    return { result: { score: items.filter((item) => item.correct).length, total: items.length, transcript: null, items } };
+}
+
+function view(id: number): AdminPracticeSetView | undefined {
+    const set = find(id);
+
+    return set && { id, skill: set.skill, title: set.title, passage: demoPracticeSet(id)?.set.passage ?? null, transcript: null, audio_url: null, level_rules: [], active: id !== 2 && id !== 6, published_at: id === 6 ? null : new Date().toISOString() };
+}
+
+export function demoAdminPracticeSets(): { sets: AdminPracticeSetView[] } {
+    return { sets: sets.map((_, i) => view(i + 1)!) };
+}
+
+export function demoAdminPracticeSet(id: number): AdminPracticeSetData | undefined {
+    const set = view(id);
+
+    return set && { set, questions: graded(set.skill) ? questions.map(({ prompt: text, options, correct, explanation }) => ({ type: 'mcq' as const, prompt: text, options, correct_index: correct, accepted: [], explanation })) : [] };
 }

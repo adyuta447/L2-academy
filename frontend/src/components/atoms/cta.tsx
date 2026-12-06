@@ -11,6 +11,7 @@ interface CtaProps {
     variant?: "primary" | "ghost" | "light" | "onroyal";
     size?: "md" | "sm";
     withArrow?: boolean;
+    prefetch?: boolean;
     className?: string;
 }
 
@@ -20,6 +21,7 @@ export function Cta({
     variant = "primary",
     size = "md",
     withArrow = false,
+    prefetch = true,
     className,
 }: CtaProps) {
     const classes = cn(
@@ -51,7 +53,7 @@ export function Cta({
     }
 
     return (
-        <Link prefetch href={href} className={classes}>
+        <Link prefetch={prefetch} href={href} className={classes}>
             {content}
         </Link>
     );

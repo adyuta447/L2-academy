@@ -1,5 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { unwrap } from '@/lib/api/jsend';
 import { demoRole, demoUser, isDemo } from '@/lib/demo';
 import type { User } from '@/types';
 
@@ -27,7 +28,7 @@ export async function getAuth(): Promise<AuthState> {
         if (!response.ok) {
             return guest;
         }
-        const body = (await response.json()) as { user: User | null; password_rules?: string };
+        const body = unwrap(await response.json()) as { user: User | null; password_rules?: string };
 
         return { user: body.user, passwordRules: body.password_rules ?? guest.passwordRules };
     } catch {

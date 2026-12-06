@@ -25,7 +25,7 @@ export function DashboardHero({ name, eyebrow, lead, primary, secondary }: Dashb
                 </h1>
                 <p className="mt-3 text-l2-alice">{lead}</p>
                 <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-                    <Cta href={primary.href} variant="light" withArrow className="max-sm:px-3 max-sm:text-[0.9375rem] max-sm:[&_.l2-btn\_\_arrow]:hidden">
+                    <Cta href={primary.href} prefetch={false} variant="light" withArrow className="max-sm:px-3 max-sm:text-[0.9375rem] max-sm:[&_.l2-btn\_\_arrow]:hidden">
                         {primary.label}
                     </Cta>
                     {secondary && (

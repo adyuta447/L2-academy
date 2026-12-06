@@ -1,5 +1,6 @@
 import 'server-only';
 import type { CefrLevel } from '@/types/dashboard';
+import type { AdminItem, AdminMockTest } from '@/types/admin';
 import type { MockResult, MockSection, MockTest, MockTestData } from '@/types/mock-test';
 
 const tests = [
@@ -190,5 +191,39 @@ export function demoMockSubmit(id: number, answers: Record<string, number>): Moc
         level: level(score),
         sections,
         answers: content.flatMap((section) => section.questions.map((question, index) => ({ question_id: questionId(section.id, index), correct: question.correct, explanation: question.explanation }))),
+    };
+}
+
+export function demoAdminMockTests(): { items: AdminItem[] } {
+    return { items: tests.map((test) => ({ id: test.id, title: test.title, skill: 'listening', detail: `${questionCount} questions`, published: test.id !== 4 })) };
+}
+
+export function demoAdminMockTest(id: number): AdminMockTest | undefined {
+    const test = tests.find((item) => item.id === id);
+    if (!test) {
+        return undefined;
+    }
+
+    return {
+        id: test.id,
+        title: test.title,
+        published: test.id !== 4,
+        sections: content.map((section) => ({
+            title: section.title,
+            skill: section.skill,
+            minutes: section.minutes,
+            directions: section.directions,
+            passage: section.passage ? [`## ${section.passage.heading}`, ...section.passage.body].join('\n\n') : '',
+            questions: section.questions.map((question, index) => ({
+                type: 'choice',
+                prompt: question.prompt,
+                options: question.options,
+                correct: question.correct,
+                answers: [],
+                explanation: question.explanation,
+                audio_url: question.transcript ? `/audio/mock/listening-${index + 1}.mp3` : '',
+                transcript: question.transcript ?? '',
+            })),
+        })),
     };
 }

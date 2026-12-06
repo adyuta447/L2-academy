@@ -1,24 +1,40 @@
-import type { CefrLevel, Skill } from '@/types/dashboard';
-import type { Lesson, LessonStatus, LevelSummary, QuizQuestion } from '@/types/learn';
+import type { QuizQuestion } from '@/types/learn';
+
+export type PracticeCategory = 'listening' | 'reading' | 'structure' | 'written_expression' | 'speaking';
 
 export interface PracticeSetSummary {
     id: number;
+    skill: PracticeCategory;
     title: string;
-    skill: Skill;
-    questions: number;
-    minutes: number;
-    status: LessonStatus;
-    best: number | null;
+    questions_count: number;
+    attempted: boolean;
 }
 
-export interface PracticeData {
-    placement: CefrLevel | null;
-    level: CefrLevel;
-    levels: LevelSummary[];
-    sets: PracticeSetSummary[];
+export interface PracticeQuestion extends QuizQuestion {
+    type: 'mcq' | 'fill_blank';
 }
 
-export interface PracticeSet extends Pick<Lesson, 'id' | 'title' | 'level' | 'skill' | 'minutes' | 'position' | 'total' | 'intro' | 'audio' | 'sections' | 'next_id'> {
-    questions: QuizQuestion[];
-    best: number | null;
+export interface PracticeSet {
+    id: number;
+    skill: PracticeCategory;
+    title: string;
+    passage: string | null;
+    audio_url: string | null;
+    questions: PracticeQuestion[];
+}
+
+export interface PracticeResultItem extends PracticeQuestion {
+    selected: number | null;
+    text: string | null;
+    correct: boolean;
+    correct_index: number | null;
+    accepted: string[];
+    explanation: string;
+}
+
+export interface PracticeResult {
+    score: number;
+    total: number;
+    transcript: string | null;
+    items: PracticeResultItem[];
 }

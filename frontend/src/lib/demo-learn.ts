@@ -1,7 +1,8 @@
 import 'server-only';
 import { levels } from '@/lib/landing/content';
 import type { CefrLevel, Skill } from '@/types/dashboard';
-import type { LearnData, Lesson, LessonStatus, QuizResult } from '@/types/learn';
+import type { AdminMaterial, AdminMaterialQuestion } from '@/types/admin';
+import type { LearnData, Lesson, LessonQuizQuestion, LessonQuizResult, LessonStatus } from '@/types/learn';
 
 const placement: CefrLevel = 'B1';
 const doneInPlacement = 3;
@@ -49,16 +50,19 @@ const quiz = [
         prompt: 'What is the main idea of a talk usually tied to?',
         options: ['The first example the speaker gives', 'The point the speaker keeps returning to', 'The longest sentence in the talk', 'The last word the speaker says'],
         correct: 1,
+        explanation: 'The main idea is the point the speaker keeps coming back to. Examples and numbers only support it.',
     },
     {
         prompt: 'A speaker says "The key thing to remember is..." What should you do?',
         options: ['Ignore it, it is filler', 'Write down the number that follows', 'Treat what follows as a likely main point', 'Wait for the next speaker'],
         correct: 2,
+        explanation: 'Phrases such as "the key thing to remember" flag the point the speaker cares about most.',
     },
     {
         prompt: 'Which answer choice is usually a trap in main idea questions?',
         options: ['A choice that is true but only covers one detail', 'A choice that sums up the whole talk', 'A choice that uses simple words', 'A choice that repeats the question'],
         correct: 0,
+        explanation: 'A choice that is true but covers only one detail is the classic trap. The main idea covers the whole talk.',
     },
 ];
 
@@ -120,7 +124,7 @@ export function demoLearn(requested: string | null): LearnData {
             total: titles[item].length,
             locked: levels.indexOf(item) > levels.indexOf(placement),
         })),
-        lessons: titles[level].map(([skill, title], index) => ({ id: lessonId(level, index), title, skill, minutes: minutes(index), status: status(level, index) })),
+        lessons: titles[level].map(([skill, title], index) => ({ id: lessonId(level, index), title, skill, position: index + 1, minutes: minutes(index), status: status(level, index) })),
     };
 }
 
@@ -157,21 +161,47 @@ export function demoLesson(id: number): Lesson | { message: string; redirect?: s
         intro: 'Find the one point a speaker wants you to remember, and skip the details that only support it.',
         audio: null,
         sections,
-        quiz: quiz.map(({ prompt, options }, i) => ({ id: i + 1, prompt, options })),
+        video: { url: '', duration_seconds: 0, watched_seconds: 0, completed: true },
+        quiz: { unlocked: true, answered: 0, total: quiz.length },
         done: status(level, index) === 'done',
         next_id: index + 1 < titles[level].length ? lessonId(level, index + 1) : null,
     };
 }
 
-export function demoQuiz(id: number, answers: Record<string, number>): QuizResult | undefined {
-    if (!findLesson(id)) {
-        return undefined;
-    }
-    const results = quiz.map((question, i) => ({ question_id: i + 1, correct: question.correct }));
+export function demoLessonQuiz(id: number): { questions: LessonQuizQuestion[] } | undefined {
+    return findLesson(id) ? { questions: quiz.map(({ prompt, options }, i) => ({ id: i + 1, prompt, options, result: null })) } : undefined;
+}
+
+export function demoQuizAnswer(id: number, questionId: number, selected: number): LessonQuizResult | undefined {
+    const question = quiz[questionId - 1];
+
+    return findLesson(id) && question ? { selected, correct: selected === question.correct, explanation: question.explanation } : undefined;
+}
+
+const isDraft = (level: CefrLevel, index: number) => level === 'C1' && index === titles.C1.length - 1;
+
+function demoMaterial(level: CefrLevel, index: number): AdminMaterial {
+    const [skill, title] = titles[level][index];
 
     return {
-        score: results.filter((result) => answers[result.question_id] === result.correct).length,
-        total: results.length,
-        answers: results,
+        id: lessonId(level, index),
+        title,
+        level,
+        skill,
+        position: index + 1,
+        minutes: 12,
+        video_url: null,
+        intro: 'Find the one point a speaker wants you to remember, and skip the details that only support it.',
+        published: !isDraft(level, index),
     };
+}
+
+export function demoAdminMaterials(): { materials: AdminMaterial[] } {
+    return { materials: levels.flatMap((level) => titles[level].map((_, index) => demoMaterial(level, index))) };
+}
+
+export function demoAdminMaterial(id: number): { material: AdminMaterial; questions: AdminMaterialQuestion[] } | undefined {
+    const found = findLesson(id);
+
+    return found ? { material: demoMaterial(found.level, found.index), questions: quiz.map(({ prompt, options, correct, explanation }) => ({ prompt, options, correct_index: correct, explanation })) } : undefined;
 }
