@@ -21,9 +21,12 @@ export interface Streak {
     activity: number[];
 }
 
-export type Access =
-    | { kind: 'subscription'; plan: string; ends_at: string }
-    | { kind: 'private_class'; class_name: string; ends_at: string };
+export type Feature = 'materials' | 'practice' | 'mock_test';
+
+export type Access = { ends_at: string; coverage: Partial<Record<Feature, string>> } & (
+    | { kind: 'subscription'; plan: string }
+    | { kind: 'private_class'; class_name: string }
+);
 
 export interface LastActivity {
     kind: 'material' | 'practice' | 'mock_test';
@@ -47,6 +50,12 @@ export interface AdminSummary {
     practice_sets: number;
     mock_tests: number;
     active_learners: number;
+    plans_ending_soon?: number;
+    drafts?: number;
+}
+
+export interface AdminOverviewData {
+    levels: Record<CefrLevel, number>;
 }
 
 export interface DashboardData {

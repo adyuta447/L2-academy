@@ -23,7 +23,7 @@ export function NextUpCard({ done, total, next }: NextUpCardProps) {
                 <ProgressBar value={total > 0 ? done / total : 0} className="bg-white" />
             </div>
             {next && (
-                <Cta href={next.href} size="sm" withArrow className="shrink-0">
+                <Cta href={next.href} prefetch={false} size="sm" withArrow className="shrink-0">
                     {next.label}
                 </Cta>
             )}

@@ -4,16 +4,12 @@
 import { useRef, useState } from 'react';
 import { PixelButton } from '@/components/atoms/pixel-button';
 import { Waveform } from '@/components/atoms/waveform';
+import { useMediaRecovery } from '@/hooks/use-media-recovery';
+import { clock } from '@/lib/clock';
 import { cn } from '@/lib/utils';
 
 const playIcon = [[2, 0, 8], [3, 1, 6], [4, 2, 4], [5, 3, 2]];
 const pauseIcon = [[1, 0, 8], [2, 0, 8], [5, 0, 8], [6, 0, 8]];
-
-function clock(seconds: number) {
-    const whole = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
-
-    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
 
 interface AudioPlayerProps {
     src: string;
@@ -23,6 +19,7 @@ interface AudioPlayerProps {
 
 export function AudioPlayer({ src, label = 'Listen', className }: AudioPlayerProps) {
     const audio = useRef<HTMLAudioElement>(null);
+    const { failed, onError, onPlaying } = useMediaRecovery();
     const [playing, setPlaying] = useState(false);
     const [time, setTime] = useState(0);
     const [duration, setDuration] = useState(0);
@@ -32,7 +29,7 @@ export function AudioPlayer({ src, label = 'Listen', className }: AudioPlayerPro
         if (playing) {
             audio.current?.pause();
         } else {
-            void audio.current?.play();
+            void audio.current?.play().catch(() => undefined);
         }
     };
 
@@ -73,6 +70,9 @@ export function AudioPlayer({ src, label = 'Listen', className }: AudioPlayerPro
                         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     />
                 </div>
+                <p role="status" className="text-[0.875rem] not-empty:mt-2">
+                    {failed ? 'The audio could not be played. Check your connection, then reload this page.' : ''}
+                </p>
             </div>
             <audio
                 ref={audio}
@@ -81,6 +81,8 @@ export function AudioPlayer({ src, label = 'Listen', className }: AudioPlayerPro
                 onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
                 onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
                 onPlay={() => setPlaying(true)}
+                onPlaying={onPlaying}
+                onError={(event) => void onError(event)}
                 onPause={() => setPlaying(false)}
                 onEnded={() => setPlaying(false)}
             />

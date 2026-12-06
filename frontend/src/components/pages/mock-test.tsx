@@ -1,10 +1,10 @@
-import { Cta } from "@/components/atoms/cta";
 import { monitor22x15 } from "@/components/atoms/pixel-art";
 import { ActivityCard } from "@/components/molecules/activity-card";
 import { PageIntro } from "@/components/molecules/page-intro";
+import { PlanNotice } from "@/components/molecules/plan-notice";
 import { ScoreCard } from "@/components/molecules/score-card";
 import { AppPage } from "@/components/templates/app-page";
-import { mockTestShow, programs } from "@/routes";
+import { mockTestShow } from "@/routes";
 import type { MockTestData } from "@/types/mock-test";
 
 export default function MockTests({ access, latest, tests }: MockTestData) {
@@ -26,15 +26,9 @@ export default function MockTests({ access, latest, tests }: MockTestData) {
             />
 
             {!access && (
-                <div className="notch-2 flex flex-wrap items-center justify-between gap-3 bg-l2-alice px-4 py-3">
-                    <p className="text-[0.9375rem]">
-                        Mock tests come with a plan. Pick one to open every
-                        test.
-                    </p>
-                    <Cta href={programs()} size="sm" withArrow>
-                        See programs
-                    </Cta>
-                </div>
+                <PlanNotice>
+                    Mock tests come with a plan. Pick one to open every test.
+                </PlanNotice>
             )}
 
             <section aria-labelledby="tests-title">

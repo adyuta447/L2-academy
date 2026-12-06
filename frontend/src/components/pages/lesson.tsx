@@ -4,14 +4,22 @@ import { check } from "@/components/atoms/pixel-art";
 import { StatusTag } from "@/components/atoms/status-tag";
 import { PageIntro } from "@/components/molecules/page-intro";
 import { LessonArticle } from "@/components/organisms/lesson-article";
-import { QuizPanel } from "@/components/organisms/quiz-panel";
+import { LessonQuiz } from "@/components/organisms/lesson-quiz";
+import { LessonVideo } from "@/components/organisms/lesson-video";
 import { AppPage } from "@/components/templates/app-page";
-import { api } from "@/lib/api/endpoints";
 import { skills } from "@/lib/learn/skills";
 import { learn, learnMaterial } from "@/routes";
-import type { Lesson as LessonData } from "@/types/learn";
+import type {
+    Lesson as LessonData,
+    LessonQuizQuestion,
+} from "@/types/learn";
 
-export default function Lesson(lesson: LessonData) {
+interface LessonProps {
+    lesson: LessonData;
+    questions?: LessonQuizQuestion[];
+}
+
+export default function Lesson({ lesson, questions }: LessonProps) {
     return (
         <AppPage innerClassName="grid grid-cols-[minmax(0,1fr)] gap-8">
             <BackLink href={learn(lesson.level)}>
@@ -19,8 +27,9 @@ export default function Lesson(lesson: LessonData) {
             </BackLink>
 
             <PageIntro
-                eyebrow={`${lesson.level}, lesson ${lesson.position} of ${lesson.total}`}
+                eyebrow={`${lesson.level}, lesson ${lesson.position}`}
                 title={`${lesson.title}.`}
+                lead={lesson.intro}
             >
                 <div className="mt-4 flex flex-wrap gap-2">
                     <StatusTag tone="royal">
@@ -39,29 +48,38 @@ export default function Lesson(lesson: LessonData) {
                 </div>
             </PageIntro>
 
-            <LessonArticle
-                intro={lesson.intro}
-                audio={lesson.audio}
-                sections={lesson.sections}
-            />
-            <QuizPanel
-                key={lesson.id}
-                title="Check your understanding"
-                description={`${lesson.quiz.length} quick questions. Finish them to complete this lesson.`}
-                questions={lesson.quiz}
-                action={api.learn.quiz(lesson.id)}
-                finish={
-                    lesson.next_id
-                        ? {
-                              label: "Next lesson",
-                              href: learnMaterial(lesson.next_id),
-                          }
-                        : {
-                              label: `Back to ${lesson.level} lessons`,
-                              href: learn(lesson.level),
-                          }
-                }
-            />
+            {lesson.video.url && (
+                <LessonVideo
+                    key={lesson.id}
+                    lessonId={lesson.id}
+                    title={lesson.title}
+                    video={lesson.video}
+                />
+            )}
+            {(lesson.audio || lesson.sections.length > 0) && (
+                <LessonArticle
+                    audio={lesson.audio}
+                    sections={lesson.sections}
+                />
+            )}
+            {questions && (
+                <LessonQuiz
+                    key={`quiz-${lesson.id}`}
+                    lessonId={lesson.id}
+                    questions={questions}
+                    finish={
+                        lesson.next_id
+                            ? {
+                                  label: "Next lesson",
+                                  href: learnMaterial(lesson.next_id),
+                              }
+                            : {
+                                  label: `Back to ${lesson.level} lessons`,
+                                  href: learn(lesson.level),
+                              }
+                    }
+                />
+            )}
         </AppPage>
     );
 }

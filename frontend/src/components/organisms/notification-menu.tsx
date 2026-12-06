@@ -80,7 +80,7 @@ export function NotificationMenu({ className }: { className?: string }) {
                         {notifications.map((notification) =>
                             notification.href ? (
                                 <DropdownMenuItem key={notification.id} asChild className={itemClass}>
-                                    <Link prefetch href={notification.href}>
+                                    <Link prefetch={false} href={notification.href}>
                                         <NotificationItem notification={notification} now={now} />
                                     </Link>
                                 </DropdownMenuItem>

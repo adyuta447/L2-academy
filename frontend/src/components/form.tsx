@@ -65,7 +65,7 @@ export function Form({
         setProcessing(true);
         setErrors({});
 
-        const values = collect(new FormData(event.currentTarget));
+        const values = collect(event.currentTarget);
 
         await visit(method, action, transform ? transform(values) : values, {
             onSuccess: () => {
@@ -100,10 +100,10 @@ export function Form({
     );
 }
 
-function collect(formData: FormData): Record<string, unknown> {
+export function collect(form: HTMLFormElement): Record<string, unknown> {
     const values: Record<string, unknown> = {};
-    for (const [key, raw] of formData.entries()) {
-        const value = raw === 'on' ? true : raw;
+    for (const [key, raw] of new FormData(form).entries()) {
+        const value = raw === 'on' && form.querySelector(`input[type=checkbox][name="${CSS.escape(key)}"]`) ? true : raw;
         if (key in values) {
             const existing = values[key];
             values[key] = Array.isArray(existing) ? [...existing, value] : [existing, value];

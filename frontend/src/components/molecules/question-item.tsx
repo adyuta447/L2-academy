@@ -5,13 +5,13 @@ import type { ReactNode } from 'react';
 import { AnswerOption } from '@/components/atoms/answer-option';
 import { Notice } from '@/components/atoms/notice';
 import { answerLetter } from '@/lib/landing/answer-letter';
-import type { QuizQuestion, QuizResult } from '@/types/learn';
+import type { QuizQuestion } from '@/types/learn';
 
 interface QuestionItemProps {
     question: QuizQuestion;
     label: string;
     picked?: number;
-    checked?: QuizResult['answers'][number];
+    checked?: { correct: number | null; explanation?: string };
     onPick?: (index: number) => void;
     children?: ReactNode;
 }
@@ -40,7 +40,7 @@ export function QuestionItem({ question, label, picked, checked, onPick, childre
             </div>
             {checked && (
                 <Notice className="mt-3 max-w-[68ch]">
-                    <span className="l2-pixel mr-2 text-l2-royal">{picked === checked.correct ? 'Correct' : picked === undefined ? `Not answered, answer: ${answerLetter(checked.correct)}` : `Answer: ${answerLetter(checked.correct)}`}</span>
+                    <span className="l2-pixel mr-2 text-l2-royal">{picked === checked.correct ? 'Correct' : checked.correct === null ? 'Not quite' : picked === undefined ? `Not answered, answer: ${answerLetter(checked.correct)}` : `Answer: ${answerLetter(checked.correct)}`}</span>
                     {checked.explanation}
                 </Notice>
             )}
