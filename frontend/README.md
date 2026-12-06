@@ -99,7 +99,7 @@ The `(app)` layout checks the session first and sends guests to `/login`.
 
 ## Talking to the API
 
-The browser never calls the Go API directly. `next.config.ts` proxies every `/api/*` request to `API_URL`, so the session cookie stays on the same origin.
+The browser calls the Go API directly at `API_URL` (`next.config.ts` copies it to `NEXT_PUBLIC_API_URL`), with cookies, so the API must allow the `APP_URL` origin (CORS). The frontend and API must share a hostname, such as `localhost:3000` and `localhost:8080`, so server-rendered pages receive the host-only session cookies. Separate subdomains do not share these cookies. Demo mode keeps `/api/*` on this origin; non-demo mode forwards only `/api/auth/email/verify` to preserve verification-email links.
 
 All API paths live in `src/lib/api/endpoints.ts`, and all page URLs live in `src/routes/index.ts`. Import from these files instead of writing paths by hand.
 

@@ -10,7 +10,7 @@ export default async function Page({ params }: PageProps<'/tryout/result/[token]
     const props = await apiGet<ComponentProps<typeof TryoutResultPage>>(api.results(token));
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Katalog Try Out', href: tryoutIndex() }, { title: 'Hasil & Skor IRT', href: '#' }]}>
+        <AppLayout breadcrumbs={[{ title: 'Katalog Try Out', href: tryoutIndex() }, { title: 'Hasil & Skor', href: '#' }]}>
             <TryoutResultPage {...props} />
         </AppLayout>
     );

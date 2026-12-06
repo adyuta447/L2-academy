@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useForm } from '@/hooks/use-form';
+import { useState } from 'react';
+import { useVisit } from '@/hooks/use-visit';
 import {
     AlertTriangle,
     ArrowLeft,
@@ -9,28 +10,23 @@ import {
     Clock,
     FileQuestion,
     Layers,
-    ListOrdered,
     Lock,
     Play,
-    Shuffle,
     Sparkles,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { tryoutExam, tryoutIndex, tryoutResult } from '@/routes';
 import { api } from '@/lib/api/endpoints';
 
-interface SubtestBlueprint {
+interface SectionBlueprint {
     id: number;
-    subtest_type: string;
-    short_label: string;
-    category: string;
+    kind: string;
     title: string;
+    position: number;
     duration_minutes: number;
     question_count: number;
-    actual_questions_count: number;
-    order_index: number;
+    parts: { key: string; label: string; question_count: number }[];
 }
 
 interface TryoutShowProps {
@@ -45,42 +41,36 @@ interface TryoutShowProps {
         is_upcoming: boolean;
         duration_minutes: number;
         questions_count: number;
-        actual_questions_count: number;
-        subtests_count: number;
+        sections_count: number;
     };
-    subtests: SubtestBlueprint[];
+    sections: SectionBlueprint[];
     existing_session: {
         token: string;
         status: string;
-        subtest_order_mode: 'sequential' | 'random';
-        current_subtest_index: number;
+        current_section: number;
         total_score: number | null;
+        cefr_level: string | null;
     } | null;
 }
 
 export default function TryoutShow({
     tryout,
-    subtests = [],
+    sections = [],
     existing_session,
 }: TryoutShowProps) {
-    const { data, setData, post, processing } = useForm<{
-        subtest_order_mode: 'sequential' | 'random';
-    }>({
-        subtest_order_mode:
-            existing_session?.subtest_order_mode ?? 'sequential',
-    });
+    const visit = useVisit();
+    const [processing, setProcessing] = useState(false);
 
     const handleStart = (e: FormEvent) => {
         e.preventDefault();
-        post(api.tryouts.start(tryout.code));
+        setProcessing(true);
+        void visit('post', api.tryouts.start(tryout.code), undefined, { onFinish: () => setProcessing(false) });
     };
 
-    const isCompleted =
-        existing_session?.status === 'completed' ||
-        existing_session?.status === 'expired';
+    const isCompleted = existing_session?.status === 'completed';
     const isInProgress =
         existing_session?.status === 'in_progress' ||
-        existing_session?.status === 'subtest_break';
+        existing_session?.status === 'section_break';
 
     return (
         <>
@@ -108,7 +98,7 @@ export default function TryoutShow({
                         <div className="space-y-2">
                             <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#2563EB]">
                                 <Sparkles className="size-3.5" />
-                                Simulasi UTBK-SNBT • Penilaian IRT (200–1000)
+                                Simulasi TOEFL ITP • Skor 310–677 (bukan produk resmi ETS)
                             </div>
                             <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
                                 {tryout.title}
@@ -124,10 +114,10 @@ export default function TryoutShow({
                             <div className="px-2">
                                 <Layers className="mx-auto mb-1 size-4 text-[#2563EB]" />
                                 <span className="block text-base font-extrabold text-slate-900 dark:text-white">
-                                    {tryout.subtests_count}
+                                    {tryout.sections_count}
                                 </span>
                                 <span className="text-[11px] text-slate-500">
-                                    Subtes
+                                    Bagian
                                 </span>
                             </div>
                             <div className="border-x border-slate-200 px-3 dark:border-neutral-700">
@@ -142,9 +132,7 @@ export default function TryoutShow({
                             <div className="px-2">
                                 <FileQuestion className="mx-auto mb-1 size-4 text-[#2563EB]" />
                                 <span className="block text-base font-extrabold text-slate-900 dark:text-white">
-                                    {tryout.actual_questions_count > 0
-                                        ? tryout.actual_questions_count
-                                        : tryout.questions_count}
+                                    {tryout.questions_count}
                                 </span>
                                 <span className="text-[11px] text-slate-500">
                                     Total Soal
@@ -159,10 +147,10 @@ export default function TryoutShow({
                         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
                             <div className="mb-4">
                                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                                    Rincian 7 Subtes Standar SNPMB
+                                    Rincian Bagian Tes
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    Setiap subtes memiliki alokasi waktu tersendiri. Terdapat jeda transisi 10 detik setiap pergantian subtes.
+                                    Setiap bagian memiliki alokasi waktu tersendiri. Terdapat jeda hingga 10 detik setiap pergantian bagian.
                                 </p>
                             </div>
 
@@ -171,8 +159,8 @@ export default function TryoutShow({
                                     <thead>
                                         <tr className="border-b border-slate-100 text-xs font-semibold tracking-wider text-slate-500 uppercase dark:border-neutral-800">
                                             <th className="pb-3 pr-3">#</th>
-                                            <th className="pb-3 pr-4">Subtes</th>
-                                            <th className="pb-3 pr-4">Kategori</th>
+                                            <th className="pb-3 pr-4">Bagian</th>
+                                            <th className="pb-3 pr-4">Isi</th>
                                             <th className="pb-3 pr-4 text-center">
                                                 Target Soal
                                             </th>
@@ -182,28 +170,23 @@ export default function TryoutShow({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
-                                        {subtests.map((sub, idx) => (
+                                        {sections.map((sub, idx) => (
                                             <tr key={sub.id}>
                                                 <td className="py-3.5 pr-3 font-mono text-xs font-bold text-slate-400">
                                                     0{idx + 1}
                                                 </td>
                                                 <td className="py-3.5 pr-4">
                                                     <div className="flex items-center gap-2.5">
-                                                        <span className="inline-flex w-11 justify-center rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-[#2563EB]">
-                                                            {sub.short_label}
-                                                        </span>
-                                                        <span className="font-semibold text-slate-900 dark:text-white">
+                                                                                                                <span className="font-semibold text-slate-900 dark:text-white">
                                                             {sub.title}
                                                         </span>
                                                     </div>
                                                 </td>
                                                 <td className="py-3.5 pr-4 text-xs text-slate-500">
-                                                    {sub.category}
+                                                    {sub.parts.map((part) => `${part.label} (${part.question_count})`).join(' • ')}
                                                 </td>
                                                 <td className="py-3.5 pr-4 text-center text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                                    {sub.actual_questions_count > 0
-                                                        ? `${sub.actual_questions_count} Soal`
-                                                        : `${sub.question_count} Soal`}
+                                                    {`${sub.question_count} Soal`}
                                                 </td>
                                                 <td className="py-3.5 text-right font-mono text-xs font-bold text-slate-900 dark:text-white">
                                                     {sub.duration_minutes} menit
@@ -217,25 +200,25 @@ export default function TryoutShow({
 
                         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
                             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                                Peraturan Ujian & Sistem Penilaian IRT
+                                Peraturan Ujian & Penilaian
                             </h3>
                             <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                                 <li className="flex items-start gap-2.5">
                                     <Lock className="mt-0.5 size-4 shrink-0 text-[#2563EB]" />
                                     <span>
-                                        <strong>Penguncian Subtes Ketat:</strong> Anda hanya dapat mengerjakan soal pada subtes yang sedang aktif. Setelah waktu subtes habis atau Anda melanjutkan ke subtes berikutnya, subtes sebelumnya terkunci permanen.
+                                        <strong>Penguncian Bagian Ketat:</strong> Anda hanya dapat mengerjakan soal pada bagian yang sedang aktif. Setelah waktu habis atau Anda melanjutkan ke bagian berikutnya, bagian sebelumnya terkunci permanen.
                                     </span>
                                 </li>
                                 <li className="flex items-start gap-2.5">
                                     <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
                                     <span>
-                                        <strong>Tanpa Nilai Minus (Skor IRT 200–1000):</strong> Jawaban salah maupun kosong bernilai 0 poin mentah (tidak mengurangi skor). Soal yang lebih sulit secara statistik memiliki bobot IRT lebih tinggi.
+                                        <strong>Tanpa Nilai Minus:</strong> Jawaban salah maupun kosong tidak mengurangi skor. Skor akhir dikonversi dari jumlah jawaban benar tiap bagian dan merupakan estimasi.
                                     </span>
                                 </li>
                                 <li className="flex items-start gap-2.5">
                                     <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
                                     <span>
-                                        <strong>Sistem Anti-Curang:</strong> Berpindah tab browser atau keluar dari jendela ujian akan tercatat oleh pengawas sistem otomatis.
+                                        <strong>Sistem Anti-Curang:</strong> Berpindah tab browser atau keluar dari jendela ujian tercatat sebagai pelanggaran; pada pelanggaran kedua ujian dikumpulkan otomatis.
                                     </span>
                                 </li>
                             </ul>
@@ -248,85 +231,11 @@ export default function TryoutShow({
                             className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-neutral-800 dark:bg-neutral-900"
                         >
                             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                                Pilih Mode Urutan Subtes
+                                Siap Memulai?
                             </h2>
                             <p className="mt-1 text-xs text-slate-500">
-                                Sesuaikan simulasi dengan strategi pengerjaan yang ingin Anda latih.
+                                Urutan dan durasi bagian dikunci saat tes dimulai. Pastikan koneksi stabil dan Anda tidak berpindah tab.
                             </p>
-
-                            <div className="mt-4 space-y-3">
-                                <button
-                                    type="button"
-                                    disabled={isInProgress || isCompleted}
-                                    onClick={() =>
-                                        setData(
-                                            'subtest_order_mode',
-                                            'sequential',
-                                        )
-                                    }
-                                    className={cn(
-                                        'flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all',
-                                        data.subtest_order_mode === 'sequential'
-                                            ? 'border-[#2563EB] bg-blue-50/60 ring-2 ring-[#2563EB]/20 dark:bg-blue-950/30'
-                                            : 'border-slate-200 hover:border-slate-300 dark:border-neutral-800',
-                                    )}
-                                >
-                                    <div
-                                        className={cn(
-                                            'flex size-10 shrink-0 items-center justify-center rounded-xl',
-                                            data.subtest_order_mode ===
-                                                'sequential'
-                                                ? 'bg-[#2563EB] text-white'
-                                                : 'bg-slate-100 text-slate-600 dark:bg-neutral-800',
-                                        )}
-                                    >
-                                        <ListOrdered className="size-5" />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm font-bold text-slate-900 dark:text-white">
-                                                Berurutan (Standar Resmi)
-                                            </span>
-                                        </div>
-                                        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                                            Subtes disajikan sesuai urutan resmi SNPMB mulai dari PU, PPU, PBM, PK, LBI, LBE, hingga PM.
-                                        </p>
-                                    </div>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    disabled={isInProgress || isCompleted}
-                                    onClick={() =>
-                                        setData('subtest_order_mode', 'random')
-                                    }
-                                    className={cn(
-                                        'flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all',
-                                        data.subtest_order_mode === 'random'
-                                            ? 'border-[#2563EB] bg-blue-50/60 ring-2 ring-[#2563EB]/20 dark:bg-blue-950/30'
-                                            : 'border-slate-200 hover:border-slate-300 dark:border-neutral-800',
-                                    )}
-                                >
-                                    <div
-                                        className={cn(
-                                            'flex size-10 shrink-0 items-center justify-center rounded-xl',
-                                            data.subtest_order_mode === 'random'
-                                                ? 'bg-[#2563EB] text-white'
-                                                : 'bg-slate-100 text-slate-600 dark:bg-neutral-800',
-                                        )}
-                                    >
-                                        <Shuffle className="size-5" />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <span className="text-sm font-bold text-slate-900 dark:text-white">
-                                            Acak (Latihan Stamina Mental)
-                                        </span>
-                                        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                                            Urutan ke-7 subtes diacak secara otomatis saat sesi dimulai untuk melatih kesiapan fokus di segala kondisi.
-                                        </p>
-                                    </div>
-                                </button>
-                            </div>
 
                             <div className="mt-6 border-t border-slate-100 pt-5 dark:border-neutral-800">
                                 {isCompleted && existing_session ? (
@@ -339,7 +248,7 @@ export default function TryoutShow({
                                                 existing_session.token,
                                             )}
                                         >
-                                            Lihat Hasil & Skor IRT Anda
+                                            Lihat Hasil & Skor Anda
                                         </Link>
                                     </Button>
                                 ) : isInProgress && existing_session ? (

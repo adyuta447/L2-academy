@@ -6,7 +6,7 @@ import { api } from '@/lib/api/endpoints';
 import { apiGet } from '@/lib/api/server';
 import { tryoutIndex } from '@/routes';
 
-export const metadata: Metadata = { title: 'Katalog Paket Try Out UTBK-SNBT' };
+export const metadata: Metadata = { title: 'Katalog Paket Try Out TOEFL ITP' };
 
 export default async function Page() {
     const props = await apiGet<ComponentProps<typeof TryoutCatalog>>(api.tryouts.index);

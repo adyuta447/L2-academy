@@ -8,14 +8,13 @@ import { Button } from '@/components/ui/button';
 import { adminTryoutsIndex } from '@/routes';
 import { api } from '@/lib/api/endpoints';
 
-interface SubtestBlueprint {
-    subtest_type: string;
+interface SectionBlueprint {
+    kind: string;
     title: string;
-    category: string;
-    short_label: string;
+    position: number;
     duration_minutes: number;
     question_count: number;
-    order_index: number;
+    parts: { key: string; label: string; question_count: number }[];
 }
 
 interface TryoutFormProps {
@@ -25,17 +24,21 @@ interface TryoutFormProps {
         code: string;
         title: string;
         description: string | null;
-        start_at: string;
-        end_at: string;
+        start_at: string | null;
+        end_at: string | null;
         is_active: boolean;
     } | null;
-    default_subtests: SubtestBlueprint[];
+    default_sections: SectionBlueprint[];
 }
+
+// The API sends RFC3339; datetime-local inputs want "YYYY-MM-DDTHH:mm" (the API reads that in its own timezone).
+const toInput = (iso: string | null | undefined, fallback: string) =>
+    iso ? new Date(iso).toLocaleString('sv-SE', { hour12: false }).slice(0, 16).replace(' ', 'T') : fallback;
 
 export default function AdminTryoutForm({
     mode,
     tryout,
-    default_subtests = [],
+    default_sections = [],
 }: TryoutFormProps) {
     const nowStr = new Date().toISOString().slice(0, 16);
     const nextMonthStr = new Date(Date.now() + 30 * 86400000)
@@ -43,11 +46,11 @@ export default function AdminTryoutForm({
         .slice(0, 16);
 
     const { data, setData, post, put, processing, errors } = useForm({
-        code: tryout?.code ?? 'UTBK2026-03',
+        code: tryout?.code ?? 'ITP-SIM-02',
         title: tryout?.title ?? '',
         description: tryout?.description ?? '',
-        start_at: tryout?.start_at ?? nowStr,
-        end_at: tryout?.end_at ?? nextMonthStr,
+        start_at: toInput(tryout?.start_at, nowStr),
+        end_at: toInput(tryout?.end_at, nextMonthStr),
         is_active: tryout?.is_active ?? true,
     });
 
@@ -88,12 +91,12 @@ export default function AdminTryoutForm({
                         <div>
                             <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
                                 {mode === 'create'
-                                    ? 'Buat Paket Try Out UTBK-SNBT Baru'
-                                    : 'Perbarui Paket Try Out UTBK-SNBT'}
+                                    ? 'Buat Paket Try Out TOEFL ITP Baru'
+                                    : 'Perbarui Paket Try Out TOEFL ITP'}
                             </h1>
                             <p className="mt-1 text-xs text-slate-500">
                                 {mode === 'create'
-                                    ? 'Sistem akan otomatis membuat 7 subtes resmi SNPMB setelah paket disimpan.'
+                                    ? 'Sistem akan otomatis membuat tiga bagian tes setelah paket disimpan.'
                                     : 'Perbarui informasi dasar dan jadwal aktif paket simulasi ini.'}
                             </p>
                         </div>
@@ -133,7 +136,7 @@ export default function AdminTryoutForm({
                                     onChange={(e) =>
                                         setData('title', e.target.value)
                                     }
-                                    placeholder="Contoh: Simulasi Akbar UTBK-SNBT 2026 — Gelombang II"
+                                    placeholder="Contoh: L2 ITP-Style Practice Test 2"
                                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-[#2563EB] focus:outline-none dark:border-neutral-700 dark:bg-neutral-800"
                                     required
                                 />
@@ -155,7 +158,7 @@ export default function AdminTryoutForm({
                                 onChange={(e) =>
                                     setData('description', e.target.value)
                                 }
-                                placeholder="Jelaskan cakupan materi, sistem penilaian IRT, dan target peserta..."
+                                placeholder="Jelaskan cakupan materi dan target peserta..."
                                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none dark:border-neutral-700 dark:bg-neutral-800"
                             />
                             {errors.description && (
@@ -177,7 +180,6 @@ export default function AdminTryoutForm({
                                         setData('start_at', e.target.value)
                                     }
                                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none dark:border-neutral-700 dark:bg-neutral-800"
-                                    required
                                 />
                                 {errors.start_at && (
                                     <p className="mt-1 text-xs text-rose-600">
@@ -197,7 +199,6 @@ export default function AdminTryoutForm({
                                         setData('end_at', e.target.value)
                                     }
                                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none dark:border-neutral-700 dark:bg-neutral-800"
-                                    required
                                 />
                                 {errors.end_at && (
                                     <p className="mt-1 text-xs text-rose-600">
@@ -242,7 +243,7 @@ export default function AdminTryoutForm({
                                 {processing
                                     ? 'Menyimpan...'
                                     : mode === 'create'
-                                      ? 'Simpan & Buat 7 Subtes'
+                                      ? 'Simpan & Buat 3 Bagian'
                                       : 'Simpan Perubahan'}
                             </Button>
                         </div>
@@ -255,30 +256,30 @@ export default function AdminTryoutForm({
                             </div>
                             <div>
                                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                                    7 Subtes Standar SNPMB
+                                    Bagian Standar TOEFL ITP
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    Dibuat otomatis dan dapat disesuaikan per subtes.
+                                    Dibuat otomatis; judul dan durasi dapat disesuaikan per bagian.
                                 </p>
                             </div>
                         </div>
 
                         <div className="space-y-2.5">
-                            {default_subtests.map((sub) => (
+                            {default_sections.map((sub) => (
                                 <div
-                                    key={sub.subtest_type}
+                                    key={sub.kind}
                                     className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#F8FAFC] p-3 text-xs dark:border-neutral-800 dark:bg-neutral-800/40"
                                 >
                                     <div className="flex items-center gap-2.5">
-                                        <span className="inline-flex w-10 justify-center rounded bg-blue-50 px-1.5 py-0.5 font-mono font-bold text-[#2563EB]">
-                                            {sub.short_label}
+                                        <span className="inline-flex w-6 justify-center rounded bg-blue-50 px-1.5 py-0.5 font-mono font-bold text-[#2563EB]">
+                                            {sub.position}
                                         </span>
                                         <div>
                                             <p className="font-bold text-slate-900 dark:text-white">
                                                 {sub.title}
                                             </p>
                                             <p className="text-[11px] text-slate-500">
-                                                {sub.category}
+                                                {sub.parts.map((p) => `${p.label} (${p.question_count})`).join(' • ')}
                                             </p>
                                         </div>
                                     </div>

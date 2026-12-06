@@ -1,8 +1,9 @@
+import { apiUrl } from '@/lib/api/base';
 import { unwrap } from '@/lib/api/jsend';
 import { refreshSession } from '@/lib/api/request';
 
 export async function download(url: string, filename: string): Promise<string | null> {
-    const get = () => fetch(url, { credentials: 'same-origin' });
+    const get = () => fetch(apiUrl + url, { credentials: 'include' });
     let response = await get().catch(() => null);
     if (response?.status === 401 && (await refreshSession())) {
         response = await get().catch(() => null);

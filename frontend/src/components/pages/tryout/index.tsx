@@ -5,7 +5,7 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { tryoutEvaluation, tryoutExam, tryoutHistory, tryoutIndex, tryoutResult, tryoutShow } from '@/routes';
+import { tryoutEvaluation, tryoutExam, tryoutHistory, tryoutResult, tryoutShow } from '@/routes';
 
 interface BackendTryout {
     id: number;
@@ -17,14 +17,15 @@ interface BackendTryout {
     is_closed: boolean;
     is_upcoming: boolean;
     questions_count: number;
-    actual_questions_count: number;
-    subtests_count: number;
+    sections_count: number;
     duration_minutes: number;
     sessions_count: number;
     existing_session: {
         token: string;
         status: string;
+        current_section: number;
         total_score: number | null;
+        cefr_level: string | null;
     } | null;
 }
 
@@ -89,7 +90,7 @@ function formatDateRange(
 
 function getBadgeNumber(title: string, code: string, index: number): string {
     const titleMatch =
-        title.match(/(?:SNBT|Try Out|UTBK|Ke-)\s*(\d+)/i) ||
+        title.match(/(?:ITP|Test|Try Out|Ke-)\s*(\d+)/i) ||
         title.match(/(\d+)/);
     if (titleMatch) {
         return titleMatch[1].padStart(2, '0');
@@ -174,7 +175,7 @@ export default function TryoutCatalog({
                                     href={tryoutHistory()}
                                     className="text-xs font-semibold text-[#2563EB] transition hover:underline dark:text-blue-400"
                                 >
-                                    Riwayat & Skor IRT &rarr;
+                                    Riwayat & Skor &rarr;
                                 </Link>
                             </div>
 
@@ -182,11 +183,10 @@ export default function TryoutCatalog({
                                 {myTryouts.map((tryout, index) => {
                                     const session = tryout.existing_session!;
                                     const isCompleted =
-                                        session.status === 'completed' ||
-                                        session.status === 'expired';
+                                        session.status === 'completed';
                                     const isInProgress =
                                         session.status === 'in_progress' ||
-                                        session.status === 'subtest_break';
+                                        session.status === 'section_break';
                                     const badgeNum = getBadgeNumber(
                                         tryout.title,
                                         tryout.code,
@@ -205,7 +205,7 @@ export default function TryoutCatalog({
                                             <div className="flex min-w-0 flex-1 items-center gap-3.5">
                                                 <div className="flex size-13 shrink-0 flex-col items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-2xs sm:size-14">
                                                     <span className="text-[9px] font-bold tracking-wider text-blue-100 uppercase">
-                                                        SNBT
+                                                        ITP
                                                     </span>
                                                     <span className="text-xl font-black tracking-tight leading-none sm:text-2xl">
                                                         {badgeNum}
@@ -234,8 +234,8 @@ export default function TryoutCatalog({
                                                         {dateStr
                                                             ? `${dateStr} · `
                                                             : ''}
-                                                        {tryout.subtests_count}{' '}
-                                                        Subtes ·{' '}
+                                                        {tryout.sections_count}{' '}
+                                                        Bagian ·{' '}
                                                         {tryout.duration_minutes}{' '}
                                                         Menit
                                                     </p>
@@ -267,7 +267,7 @@ export default function TryoutCatalog({
                                                                     session.token,
                                                                 )}
                                                             >
-                                                                Lihat Skor IRT
+                                                                Lihat Skor
                                                             </Link>
                                                         </Button>
                                                     </>
@@ -401,11 +401,10 @@ export default function TryoutCatalog({
                                 filteredTryouts.map((tryout, index) => {
                                     const session = tryout.existing_session;
                                     const isCompleted =
-                                        session?.status === 'completed' ||
-                                        session?.status === 'expired';
+                                        session?.status === 'completed';
                                     const isInProgress =
                                         session?.status === 'in_progress' ||
-                                        session?.status === 'subtest_break';
+                                        session?.status === 'section_break';
                                     const badgeNum = getBadgeNumber(
                                         tryout.title,
                                         tryout.code,
@@ -424,7 +423,7 @@ export default function TryoutCatalog({
                                             <div className="flex min-w-0 flex-1 items-center gap-3.5">
                                                 <div className="flex size-13 shrink-0 flex-col items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-2xs sm:size-14">
                                                     <span className="text-[9px] font-bold tracking-wider text-blue-100 uppercase">
-                                                        SNBT
+                                                        ITP
                                                     </span>
                                                     <span className="text-xl font-black tracking-tight leading-none sm:text-2xl">
                                                         {badgeNum}
@@ -439,7 +438,7 @@ export default function TryoutCatalog({
                                                                 Selesai{' '}
                                                                 {session?.total_score !==
                                                                     null &&
-                                                                    `• Skor IRT: ${session?.total_score?.toFixed(1)}`}
+                                                                    `• Skor: ${session?.total_score}`}
                                                             </span>
                                                         ) : isInProgress ? (
                                                             <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
@@ -478,16 +477,13 @@ export default function TryoutCatalog({
                                                         {dateStr
                                                             ? `${dateStr} · `
                                                             : ''}
-                                                        {tryout.subtests_count}{' '}
-                                                        Subtes ·{' '}
+                                                        {tryout.sections_count}{' '}
+                                                        Bagian ·{' '}
                                                         {
                                                             tryout.duration_minutes
                                                         }{' '}
                                                         Menit ·{' '}
-                                                        {tryout.actual_questions_count >
-                                                        0
-                                                            ? tryout.actual_questions_count
-                                                            : tryout.questions_count}{' '}
+                                                        {tryout.questions_count}{' '}
                                                         Soal
                                                     </p>
                                                 </div>
@@ -518,7 +514,7 @@ export default function TryoutCatalog({
                                                                     session.token,
                                                                 )}
                                                             >
-                                                                Lihat Skor IRT
+                                                                Lihat Skor
                                                             </Link>
                                                         </Button>
                                                     </>

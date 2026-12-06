@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api/base";
 import { fieldErrors, unwrap } from "@/lib/api/jsend";
 
 export interface ApiResult<T = Record<string, unknown>> {
@@ -14,9 +15,9 @@ const signInPaths = /^\/api\/auth\/(login|register|logout|refresh)$/;
 let refreshing: Promise<boolean> | null = null;
 
 export function refreshSession(): Promise<boolean> {
-    refreshing ??= fetch("/api/auth/refresh", {
+    refreshing ??= fetch(`${apiUrl}/api/auth/refresh`, {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
         headers: { Accept: "application/json" },
     })
         .then((response) => response.ok)
@@ -35,9 +36,9 @@ function send(
 ): Promise<Response> {
     const isForm = body instanceof FormData;
 
-    return fetch(url, {
+    return fetch(apiUrl + url, {
         method: method.toUpperCase(),
-        credentials: "same-origin",
+        credentials: "include",
         headers: {
             Accept: "application/json",
             ...(body !== undefined && !isForm

@@ -53,12 +53,27 @@ func (s *AuthService) issueRefresh(ctx context.Context, store *repositories.Stor
 // RotateRefresh exchanges a refresh token for a new one in the same family.
 // Presenting an already-rotated token within RefreshGrace is tolerated; later it revokes the whole family.
 func (s *AuthService) RotateRefresh(ctx context.Context, raw string) (Rotation, error) {
+	// Identify the account before taking locks, then use the same user -> token
+	// lock order as login and password reset. Re-read the token under its lock.
+	known, err := s.Store.Tokens.FindRefresh(ctx, auth.HashToken(raw))
+	if errors.Is(err, repositories.ErrNotFound) {
+		return Rotation{}, ErrInvalidRefresh
+	}
+	if err != nil {
+		return Rotation{}, fmt.Errorf("find refresh token: %w", err)
+	}
 	var (
 		out    Rotation
 		reused bool
 	)
 
-	err := s.Store.Transaction(ctx, func(tx *repositories.Store) error {
+	err = s.Store.Transaction(ctx, func(tx *repositories.Store) error {
+		if err := tx.Users.Lock(ctx, known.UserID); err != nil {
+			if errors.Is(err, repositories.ErrNotFound) {
+				return ErrInvalidRefresh
+			}
+			return fmt.Errorf("lock user: %w", err)
+		}
 		cur, err := tx.Tokens.LockRefresh(ctx, auth.HashToken(raw))
 		if errors.Is(err, repositories.ErrNotFound) {
 			return ErrInvalidRefresh
@@ -95,6 +110,9 @@ func (s *AuthService) RotateRefresh(ctx context.Context, raw string) (Rotation, 
 
 			if err := tx.Tokens.RevokeFamily(ctx, cur.FamilyID, now); err != nil {
 				return fmt.Errorf("revoke refresh family: %w", err)
+			}
+			if err := tx.Users.EndSession(ctx, cur.UserID, cur.FamilyID); err != nil {
+				return fmt.Errorf("end compromised session: %w", err)
 			}
 
 			return nil

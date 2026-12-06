@@ -24,7 +24,7 @@ func New(ct *controllers.Controller) *gin.Engine {
 
 	r := gin.New()
 	r.HandleMethodNotAllowed = true
-	r.Use(middleware.RequestLogger(), gin.CustomRecovery(recoverJSON), middleware.SecureHeaders(), middleware.BodyLimit(maxJSONBody))
+	r.Use(middleware.RequestLogger(), gin.CustomRecovery(recoverJSON), middleware.SecureHeaders(), middleware.CORS(ct.Config), middleware.BodyLimit(maxJSONBody))
 
 	// Entries are validated by config.Load; on failure trust no proxy rather than all.
 	if err := r.SetTrustedProxies(ct.Config.TrustedProxies); err != nil {

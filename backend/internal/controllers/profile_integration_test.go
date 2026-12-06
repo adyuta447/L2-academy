@@ -140,7 +140,13 @@ func TestUpdateProfileEmailChangeNeedsReverification(t *testing.T) {
 	app := testutil.NewApp(t)
 	as := asUser(app, student)
 
-	r := app.Do(http.MethodPatch, "/api/profile", map[string]any{"name": "S", "email": "New.Address@L2-Academy.test"}, as)
+	body := map[string]any{"name": "S", "email": "New.Address@L2-Academy.test"}
+	if r := app.Do(http.MethodPatch, "/api/profile", body, as); r.Code != 422 {
+		t.Fatalf("email change without the password = %d %s", r.Code, r.Body)
+	}
+
+	body["current_password"] = "password123"
+	r := app.Do(http.MethodPatch, "/api/profile", body, as)
 	if r.Code != 200 {
 		t.Fatalf("update = %d %s", r.Code, r.Body)
 	}
@@ -171,7 +177,7 @@ func TestUpdateProfileValidationAndConflicts(t *testing.T) {
 		want map[string]string
 	}{
 		{"missing fields", map[string]any{}, map[string]string{"name": "The name field is required.", "email": "The email field is required."}},
-		{"email taken", map[string]any{"name": "S", "email": student2}, map[string]string{"email": "The email has already been taken."}},
+		{"email taken", map[string]any{"name": "S", "email": student2, "current_password": "password123"}, map[string]string{"email": "The email has already been taken."}},
 		{"username and phone taken", map[string]any{"name": "S", "email": student, "username": username, "phone_number": phone},
 			map[string]string{"username": "The username has already been taken.", "phone_number": "The phone number has already been taken."}},
 		{"phone too long", map[string]any{"name": "S", "email": student, "phone_number": strings.Repeat("1", 21)},

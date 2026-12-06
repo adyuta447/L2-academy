@@ -59,10 +59,12 @@ export const api = {
         start: (code: string) => `/api/tryouts/${code}/start`,
     },
     exams: {
-        show: (token: string) => `/api/exams/${token}`,
-        answer: (token: string) => `/api/exams/${token}/answer`,
-        nextSubtest: (token: string) => `/api/exams/${token}/next-subtest`,
-        finish: (token: string) => `/api/exams/${token}/finish`,
+        show: (token: string) => `/api/tryout_toefl_itp/${token}`,
+        answer: (token: string) => `/api/tryout_toefl_itp/${token}/answer`,
+        nextSubtest: (token: string) => `/api/tryout_toefl_itp/${token}/next-section`,
+        finish: (token: string) => `/api/tryout_toefl_itp/${token}/finish`,
+        events: (token: string) => `/api/tryout_toefl_itp/${token}/events`,
+        export: (token: string, mode: string) => `/api/tryout_toefl_itp/${token}/export?mode=${mode}`,
     },
     results: (token: string) => `/api/results/${token}`,
     evaluations: (token: string) => `/api/evaluations/${token}`,
@@ -74,14 +76,14 @@ export const api = {
         materialQuiz: (materialId: number | string) =>
             `/api/admin/materials/${materialId}/quiz`,
         materialVideo: (materialId: number | string, seconds: number) =>
-            `/uploads/admin/materials/${materialId}/video?duration_seconds=${seconds}`,
+            `/api/admin/materials/${materialId}/video?duration_seconds=${seconds}`,
         practiceSets: "/api/admin/practice-sets",
         practiceSet: (setId: number | string) =>
             `/api/admin/practice-sets/${setId}`,
         practiceQuestions: (setId: number | string) =>
             `/api/admin/practice-sets/${setId}/questions`,
         practiceAudio: (setId: number | string) =>
-            `/uploads/admin/practice-sets/${setId}/audio`,
+            `/api/admin/practice-sets/${setId}/audio`,
         practiceDuplicate: (setId: number | string) =>
             `/api/admin/practice-sets/${setId}/duplicate`,
         mockTests: "/api/admin/mock-tests",
@@ -91,16 +93,22 @@ export const api = {
         tryouts: "/api/admin/tryouts",
         tryout: (id: number | string) => `/api/admin/tryouts/${id}`,
         subtests: (tryoutId: number | string) =>
-            `/api/admin/tryouts/${tryoutId}/subtests`,
+            `/api/admin/tryouts/${tryoutId}/sections`,
         subtest: (tryoutId: number | string, subtestId: number | string) =>
-            `/api/admin/tryouts/${tryoutId}/subtests/${subtestId}`,
+            `/api/admin/tryouts/${tryoutId}/sections/${subtestId}`,
         questions: (tryoutId: number | string, subtestId: number | string) =>
-            `/api/admin/tryouts/${tryoutId}/subtests/${subtestId}/questions`,
+            `/api/admin/tryouts/${tryoutId}/sections/${subtestId}/questions`,
+        stimuli: (tryoutId: number | string, sectionId: number | string) =>
+            `/api/admin/tryouts/${tryoutId}/sections/${sectionId}/stimuli`,
+        stimulus: (tryoutId: number | string, sectionId: number | string, stimulusId: number | string) =>
+            `/api/admin/tryouts/${tryoutId}/sections/${sectionId}/stimuli/${stimulusId}`,
+        stimulusAudio: (tryoutId: number | string, sectionId: number | string, stimulusId: number | string) =>
+            `/api/admin/tryouts/${tryoutId}/sections/${sectionId}/stimuli/${stimulusId}/audio`,
         question: (
             tryoutId: number | string,
             subtestId: number | string,
             questionId: number | string,
         ) =>
-            `/api/admin/tryouts/${tryoutId}/subtests/${subtestId}/questions/${questionId}`,
+            `/api/admin/tryouts/${tryoutId}/sections/${subtestId}/questions/${questionId}`,
     },
 } as const;

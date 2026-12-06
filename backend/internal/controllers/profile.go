@@ -36,6 +36,8 @@ type profileRequest struct {
 	Email       string  `json:"email" binding:"required,email,max=255"`
 	PhoneNumber *string `json:"phone_number" binding:"omitempty,max=20"`
 	Bio         *string `json:"bio" binding:"omitempty,max=5000"`
+	// CurrentPassword is only checked when the email changes: it stops a stolen session from re-pointing password resets.
+	CurrentPassword string `json:"current_password"`
 }
 
 // UpdateProfile: PATCH /api/profile. A changed email becomes unverified and gets a new verification link.
@@ -45,7 +47,7 @@ func (ct *Controller) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	in := services.ProfileInput{Name: req.Name, Username: req.Username, Email: req.Email, PhoneNumber: req.PhoneNumber, Bio: req.Bio}
+	in := services.ProfileInput{Name: req.Name, Username: req.Username, Email: req.Email, PhoneNumber: req.PhoneNumber, Bio: req.Bio, CurrentPassword: req.CurrentPassword}
 	if err := ct.Services.Profile.Update(c.Request.Context(), middleware.CurrentUser(c), in); err != nil {
 		fail(c, "update profile", err)
 		return

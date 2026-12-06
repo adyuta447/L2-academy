@@ -4,21 +4,16 @@ import Link from 'next/link';
 import {
     ArrowLeft,
     BookOpen,
-    CheckCircle2,
-    HelpCircle,
-    Layers,
-    Sparkles,
-    XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { apiSrc } from '@/lib/api/base';
 import { cn } from '@/lib/utils';
-import { tryoutIndex, tryoutResult } from '@/routes';
+import { tryoutResult } from '@/routes';
 
 interface AnswerOptionEval {
-    id: number;
     label: string;
-    answer: string;
+    text: string;
     is_correct: boolean;
     pick_count: number;
     pick_percentage: number;
@@ -26,36 +21,37 @@ interface AnswerOptionEval {
 
 interface EvaluationItem {
     question_id: number;
-    question_number: number;
-    subtest_question_number: number;
-    subtest_id: number;
-    subtest_type: string;
-    subtest_title: string;
-    subtest_short_label: string;
-    subtest_category: string;
-    stimulus: string | null;
-    question: string;
-    type: string;
-    difficulty: 'easy' | 'medium' | 'hard';
-    empirical_difficulty_p: number;
-    irt_weight: number;
-    your_answer: string;
-    your_answer_id: number | null;
+    section_id: number;
+    number: number;
+    part: string | null;
+    question_type: string | null;
+    stimulus_id: number | null;
+    prompt: string;
+    options: AnswerOptionEval[];
+    your_answer: string | null;
     correct_answer: string;
-    correct_answer_id: number | null;
     is_answered: boolean;
     is_correct: boolean;
     is_flagged: boolean;
-    explain: string | null;
+    explanation: string | null;
     time_spent_seconds: number;
-    answer_options: AnswerOptionEval[];
+    p_value: number | null;
 }
 
-interface SubtestTab {
+interface EvaluationStimulus {
     id: number;
+    section_id: number;
+    kind: string;
+    title: string | null;
+    passage: string | null;
+    audio_url: string | null;
+    transcript: string | null;
+}
+
+interface SectionTab {
+    id: number;
+    kind: string;
     title: string;
-    short_label: string;
-    category: string;
 }
 
 interface EvaluationProps {
@@ -66,34 +62,36 @@ interface EvaluationProps {
     };
     session: {
         token: string;
-        total_score: number;
+        total_score: number | null;
         correct_count: number;
         wrong_count: number;
         unanswered_count: number;
         total_questions: number;
     };
-    subtests: SubtestTab[];
-    answers: EvaluationItem[];
+    sections: SectionTab[];
+    stimuli: EvaluationStimulus[];
+    items: EvaluationItem[];
 }
 
 export default function TryoutEvaluationPage({
     tryout,
     session,
-    subtests = [],
-    answers = [],
+    sections = [],
+    stimuli = [],
+    items: answers = [],
 }: EvaluationProps) {
     const [selectedSubtestId, setSelectedSubtestId] = useState<number>(() => {
         if (typeof window !== 'undefined') {
             const params = new URLSearchParams(window.location.search);
-            const querySubtest = params.get('subtest') || params.get('subtest_id');
+            const querySubtest = params.get('section');
             if (querySubtest) {
-                const found = subtests.find((s) => s.id === Number(querySubtest));
+                const found = sections.find((s) => s.id === Number(querySubtest));
                 if (found) {
                     return found.id;
                 }
             }
         }
-        return subtests[0]?.id ?? 0;
+        return sections[0]?.id ?? 0;
     });
 
     const [statusFilter, setStatusFilter] = useState<
@@ -102,14 +100,14 @@ export default function TryoutEvaluationPage({
 
     const handleSelectSubtest = (subId: number) => {
         setSelectedSubtestId(subId);
-        const firstInSub = answers.find((a) => a.subtest_id === subId);
+        const firstInSub = answers.find((a) => a.section_id === subId);
         if (firstInSub) {
             setActiveQuestionId(firstInSub.question_id);
         }
     };
 
     const currentSubtestAnswers = useMemo(() => {
-        return answers.filter((item) => item.subtest_id === selectedSubtestId);
+        return answers.filter((item) => item.section_id === selectedSubtestId);
     }, [answers, selectedSubtestId]);
 
     const subtestStats = useMemo(() => {
@@ -151,15 +149,9 @@ export default function TryoutEvaluationPage({
         );
     }, [activeQuestionId, filteredAnswers]);
 
-    const difficultyLabel = (diff: string) => {
-        if (diff === 'hard') {
-            return 'HOTS / Sulit';
-        }
-        if (diff === 'easy') {
-            return 'Mudah';
-        }
-        return 'Sedang';
-    };
+    const activeStimulus = activeItem?.stimulus_id
+        ? (stimuli.find((st) => st.id === activeItem.stimulus_id) ?? null)
+        : null;
 
     return (
         <>
@@ -190,7 +182,7 @@ export default function TryoutEvaluationPage({
 
                 <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:flex-row lg:items-center dark:border-neutral-800 dark:bg-neutral-900">
                     <div className="flex flex-wrap items-center gap-1.5">
-                        {subtests.map((sub) => (
+                        {sections.map((sub) => (
                             <button
                                 key={sub.id}
                                 type="button"
@@ -202,7 +194,7 @@ export default function TryoutEvaluationPage({
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-neutral-800 dark:text-slate-300',
                                 )}
                             >
-                                {sub.short_label}
+                                {sub.title}
                             </button>
                         ))}
                     </div>
@@ -271,10 +263,7 @@ export default function TryoutEvaluationPage({
                                                   : 'border-slate-200 bg-slate-100 text-slate-600',
                                         )}
                                     >
-                                        <span>{item.question_number}</span>
-                                        <span className="text-[9px] opacity-75">
-                                            {item.subtest_short_label}
-                                        </span>
+                                        <span>{item.number}</span>
                                     </button>
                                 );
                             })}
@@ -287,26 +276,35 @@ export default function TryoutEvaluationPage({
                                 
 
                                 <div className="space-y-4">
-                                    {activeItem.stimulus && (
-                                        <div className="text-base leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">
-                                            {activeItem.stimulus}
+                                    {activeStimulus?.audio_url && (
+                                        <audio controls src={apiSrc(activeStimulus.audio_url)} className="w-full" />
+                                    )}
+                                    {activeStimulus?.passage && (
+                                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-base leading-relaxed whitespace-pre-line text-slate-800 dark:border-neutral-800 dark:bg-neutral-800/40 dark:text-slate-200">
+                                            {activeStimulus.passage}
                                         </div>
+                                    )}
+                                    {activeStimulus?.transcript && (
+                                        <details className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 dark:border-neutral-800 dark:bg-neutral-800/40 dark:text-slate-300">
+                                            <summary className="cursor-pointer text-xs font-bold uppercase">Transkrip</summary>
+                                            <p className="mt-2 whitespace-pre-line">{activeStimulus.transcript}</p>
+                                        </details>
                                     )}
 
                                     <div className="text-base leading-relaxed font-medium text-slate-900 dark:text-white">
-                                        {activeItem.question}
+                                        {activeItem.prompt}
                                     </div>
                                 </div>
 
                                 <div className="space-y-2.5">
-                                    {activeItem.answer_options.map((opt) => {
+                                    {activeItem.options.map((opt) => {
                                         const isUserPick =
-                                            activeItem.your_answer_id === opt.id;
+                                            activeItem.your_answer === opt.label;
                                         const isKey = opt.is_correct;
 
                                         return (
                                             <div
-                                                key={opt.id}
+                                                key={opt.label}
                                                 className={cn(
                                                     'flex items-start justify-between gap-4 rounded-xl border p-4 text-sm',
                                                     isKey
@@ -331,7 +329,7 @@ export default function TryoutEvaluationPage({
                                                     </span>
                                                     <div>
                                                         <p className="font-medium text-slate-900">
-                                                            {opt.answer}
+                                                            {opt.text}
                                                         </p>
                                                         <div className="mt-1 flex flex-wrap gap-2 text-[11px] font-bold">
                                                             {isKey && (
@@ -367,7 +365,7 @@ export default function TryoutEvaluationPage({
                                         Pembahasan
                                     </div>
                                     <p className="text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">
-                                        {activeItem.explain ||
+                                        {activeItem.explanation ||
                                             `Kunci jawaban yang tepat adalah ${activeItem.correct_answer}.`}
                                     </p>
                                 </div>

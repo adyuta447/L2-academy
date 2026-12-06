@@ -233,11 +233,18 @@ func (s *AuthService) ResetPassword(ctx context.Context, email, token, password 
 	}
 
 	return s.Store.Transaction(ctx, func(tx *repositories.Store) error {
+		if err := tx.Users.Lock(ctx, user.ID); err != nil {
+			return fmt.Errorf("lock user: %w", err)
+		}
+		consumed, err := tx.Tokens.ConsumeReset(ctx, user.ID, reset.TokenHash, s.Tokens.Now().Add(-auth.ResetTTL))
+		if err != nil {
+			return fmt.Errorf("consume reset token: %w", err)
+		}
+		if !consumed {
+			return invalid("email", msgResetInvalid)
+		}
 		if err := tx.Users.Update(ctx, user, map[string]any{"password": hash}); err != nil {
 			return fmt.Errorf("update password: %w", err)
-		}
-		if err := tx.Tokens.DeleteReset(ctx, user.ID); err != nil {
-			return fmt.Errorf("delete reset token: %w", err)
 		}
 
 		return s.endSessions(ctx, tx, user.ID)
@@ -270,6 +277,9 @@ func (s *AuthService) ChangePassword(ctx context.Context, user *models.User, cur
 	err = s.Store.Transaction(ctx, func(tx *repositories.Store) error {
 		if err := tx.Users.Update(ctx, user, map[string]any{"password": hash}); err != nil {
 			return fmt.Errorf("save password: %w", err)
+		}
+		if err := tx.Tokens.DeleteReset(ctx, user.ID); err != nil { // an older reset link must not outlive the change
+			return fmt.Errorf("delete reset token: %w", err)
 		}
 
 		return s.endSessions(ctx, tx, user.ID)

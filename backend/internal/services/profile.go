@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/l2-academy/backend/internal/auth"
 	"github.com/l2-academy/backend/internal/models"
 	"github.com/l2-academy/backend/internal/repositories"
 	"github.com/l2-academy/backend/internal/storage"
@@ -105,6 +106,8 @@ type ProfileInput struct {
 	Email       string
 	PhoneNumber *string
 	Bio         *string
+
+	CurrentPassword string // required when Email differs from the stored one
 }
 
 // conflicts reports which unique fields already belong to another user.
@@ -140,6 +143,11 @@ func (s *ProfileService) Update(ctx context.Context, user *models.User, in Profi
 		return invalid("name", "The name field is required.")
 	}
 
+	emailChanged := email != user.Email
+	if emailChanged && !auth.CheckPassword(user.Password, in.CurrentPassword) {
+		return invalid("current_password", msgWrongPassword)
+	}
+
 	taken, err := s.conflicts(ctx, user.ID, email, username, phone)
 	if err != nil {
 		return fmt.Errorf("conflicts: %w", err)
@@ -149,7 +157,6 @@ func (s *ProfileService) Update(ctx context.Context, user *models.User, in Profi
 	}
 
 	changes := map[string]any{"name": name, "username": username, "email": email, "phone_number": phone, "bio": bio}
-	emailChanged := email != user.Email
 	if emailChanged {
 		changes["email_verified_at"] = nil
 	}

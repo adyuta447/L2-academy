@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { PixelButton } from '@/components/atoms/pixel-button';
 import { Waveform } from '@/components/atoms/waveform';
 import { useMediaRecovery } from '@/hooks/use-media-recovery';
+import { apiSrc } from '@/lib/api/base';
 import { clock } from '@/lib/clock';
 import { cn } from '@/lib/utils';
 
@@ -76,7 +77,7 @@ export function AudioPlayer({ src, label = 'Listen', className }: AudioPlayerPro
             </div>
             <audio
                 ref={audio}
-                src={src}
+                src={apiSrc(src)}
                 preload="metadata"
                 onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
                 onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
