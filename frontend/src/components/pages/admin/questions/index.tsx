@@ -186,7 +186,7 @@ function StimulusPanel({ tryout, section, stimuli }: Pick<AdminQuestionsProps, '
                                 {s.kind === 'audio' && ` • ${s.audio_url ? `audio ${s.audio_duration_seconds ?? '?'}s` : 'belum ada berkas audio'}`}
                             </p>
                         </div>
-                        <Button type="button" size="sm" variant="outline" disabled={tryout.has_sessions} onClick={() => remove(s)} className="h-8 rounded-lg border-rose-200 text-rose-600 hover:bg-rose-50">
+                        <Button type="button" size="sm" variant="outline" disabled={tryout.has_sessions} onClick={() => remove(s)} aria-label={`Hapus ${s.title ?? "stimulus"}`} className="h-8 rounded-lg border-rose-200 text-rose-600 hover:bg-rose-50">
                             <Trash2 className="size-3.5" />
                         </Button>
                     </div>
@@ -401,7 +401,7 @@ export default function AdminQuestionsPage({ tryout, section, stimuli = [], ques
                                                 <Edit className="mr-1.5 size-3.5" />
                                                 Edit Soal & Pembahasan
                                             </Button>
-                                            <Button type="button" size="sm" variant="outline" onClick={() => handleDelete(q)} className="h-8 rounded-lg border-rose-200 text-xs text-rose-600 hover:bg-rose-50">
+                                            <Button type="button" size="sm" variant="outline" onClick={() => handleDelete(q)} aria-label={`Hapus Soal #${q.number}`} className="h-8 rounded-lg border-rose-200 text-xs text-rose-600 hover:bg-rose-50">
                                                 <Trash2 className="size-3.5" />
                                             </Button>
                                         </div>

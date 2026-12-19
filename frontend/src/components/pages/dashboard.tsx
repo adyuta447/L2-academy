@@ -10,7 +10,7 @@ import { AppPage } from '@/components/templates/app-page';
 import { useUser } from '@/hooks/use-user';
 import { nextStep } from '@/lib/dashboard/next-step';
 import { can } from '@/lib/permissions';
-import { adminMaterials, adminMaterialsCreate, mockTest, practice } from '@/routes';
+import { adminMaterials, adminMaterialsCreate, practice, tryoutIndex } from '@/routes';
 import type { AdminOverviewData, DashboardData } from '@/types/dashboard';
 
 const emptyProgress = { materials_done: 0, materials_total: 0, practices_done: 0, practices_total: 0, mock_tests_done: 0 };
@@ -48,7 +48,7 @@ export default function Dashboard({
                         eyebrow={step.eyebrow}
                         lead={step.lead}
                         primary={step.action}
-                        secondary={level ? { label: access ? 'Mock test' : 'Practice', href: access ? mockTest() : practice() } : undefined}
+                        secondary={level ? { label: access ? 'Mock test' : 'Practice', href: access ? tryoutIndex() : practice() } : undefined}
                     />
                     <LearnerStats level={level} progress={progress} />
                     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

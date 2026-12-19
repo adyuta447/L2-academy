@@ -60,10 +60,10 @@ export default function AdminTryoutsIndex({
                             Panel Administrator
                         </span>
                         <h1 className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-white">
-                            Manajemen Paket Try Out UTBK-SNBT
+                            Manajemen Paket Try Out TOEFL ITP
                         </h1>
                         <p className="text-sm text-slate-600 dark:text-slate-400">
-                            Buat paket simulasi baru, atur durasi 7 subtes resmi, serta kelola bank soal dan pembahasan.
+                            Buat paket simulasi baru, atur durasi tiga bagian tes, serta kelola bank soal dan pembahasan.
                         </p>
                     </div>
                     <Button
@@ -140,7 +140,7 @@ export default function AdminTryoutsIndex({
                                 >
                                     <Link href={adminSubtestsIndex(item.id)}>
                                         <Layers className="mr-1.5 size-4" />
-                                        Kelola 7 Subtes & Soal
+                                        Kelola Bagian & Soal
                                     </Link>
                                 </Button>
                                 <Button
@@ -159,6 +159,7 @@ export default function AdminTryoutsIndex({
                                     variant="outline"
                                     size="sm"
                                     onClick={() => handleDelete(item)}
+                                    aria-label={`Hapus paket ${item.code}`}
                                     className="rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50"
                                 >
                                     <Trash2 className="size-4" />

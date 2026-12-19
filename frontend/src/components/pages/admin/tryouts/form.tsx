@@ -35,23 +35,21 @@ interface TryoutFormProps {
 const toInput = (iso: string | null | undefined, fallback: string) =>
     iso ? new Date(iso).toLocaleString('sv-SE', { hour12: false }).slice(0, 16).replace(' ', 'T') : fallback;
 
+const inDays = (days: number) => toInput(new Date(Date.now() + days * 86400000).toISOString(), '');
+
 export default function AdminTryoutForm({
     mode,
     tryout,
     default_sections = [],
 }: TryoutFormProps) {
-    const nowStr = new Date().toISOString().slice(0, 16);
-    const nextMonthStr = new Date(Date.now() + 30 * 86400000)
-        .toISOString()
-        .slice(0, 16);
 
     const { data, setData, post, put, processing, errors } = useForm({
         code: tryout?.code ?? 'ITP-SIM-02',
         title: tryout?.title ?? '',
         description: tryout?.description ?? '',
-        start_at: toInput(tryout?.start_at, nowStr),
-        end_at: toInput(tryout?.end_at, nextMonthStr),
-        is_active: tryout?.is_active ?? true,
+        start_at: toInput(tryout?.start_at, inDays(0)),
+        end_at: toInput(tryout?.end_at, inDays(30)),
+        is_active: tryout?.is_active ?? false,
     });
 
     const handleSubmit = (e: FormEvent) => {
@@ -225,6 +223,7 @@ export default function AdminTryoutForm({
                                 Aktifkan Paket Try Out ini untuk seluruh siswa
                             </label>
                         </div>
+                        {errors.is_active && <p className="-mt-3 text-xs text-rose-600">{errors.is_active}</p>}
 
                         <div className="flex justify-end gap-3 pt-2">
                             <Button

@@ -10,14 +10,14 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { useAuth } from '@/hooks/use-auth';
 import { can } from '@/lib/permissions';
-import { adminMaterials, adminMockTests, adminPractice, blog, dashboard, learn, mockTest, practice, profileEdit } from '@/routes';
+import { adminMaterials, adminPractice, adminTryoutsIndex, blog, dashboard, learn, practice, profileEdit, tryoutIndex } from '@/routes';
 import '@/styles/landing.css';
 
 export const learnerNav: SideNavEntry[] = [
     { title: 'Dashboard', href: dashboard(), sprite: chart },
     { title: 'Learn', href: learn(), sprite: book },
     { title: 'Practice', href: practice(), sprite: pencil },
-    { title: 'Mock test', href: mockTest(), sprite: monitor22x15 },
+    { title: 'Mock test', href: tryoutIndex(), sprite: monitor22x15 },
     { title: 'Blog', href: blog(), sprite: bubble },
     { title: 'Profile', href: profileEdit(), sprite: learner },
 ];
@@ -25,7 +25,7 @@ export const learnerNav: SideNavEntry[] = [
 const adminNav: SideNavEntry[] = [
     { title: 'Lessons', href: adminMaterials(), sprite: book },
     { title: 'Practice sets', href: adminPractice(), sprite: pencil },
-    { title: 'Mock tests', href: adminMockTests(), sprite: monitor22x15 },
+    { title: 'Mock tests', href: adminTryoutsIndex(), sprite: monitor22x15 },
 ];
 
 export function AppSidebar() {
